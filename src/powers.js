@@ -7,7 +7,7 @@ const SEP = ' → '
 export const HEROES = [
   { id: 'ki', name: 'The KI-Master', color: '#b36bff', power: 'Mind Control', desc: 'Alle de andre må styrte det de har i glasset.', weakness: 'Ta en shot og slikk en frivillig langs hele magen' },
   { id: 'plan', name: 'The Planmaster', color: '#3d9bff', power: 'Override', desc: 'Stopp utfordringen og send potten videre, endre aktiviteten eller bytt en deltaker. Kan også utfordre to til chug.', weakness: ['Får ikke styre musikken', 'Legg ut en selfie på Instagram med et klart juletema', 'Send til Jon Olav at denne gjengen er så kul at de må bli med på påskelekene 2027', 'Gå med sideskille', 'Send til en god venn: «Snart 30. Er du klar?»'].join(SEP) },
-  { id: 'ign', name: 'The Ignition', color: '#ff7a1a', power: 'Chain Reaction', desc: 'Terningen bestemmer hvor mange og hvem som må synge en sang sammen.', weakness: ['Ha på grytehansker', 'Send en tilfeldig melding til en match på Tinder du ikke har snakket med', 'Ta en shot', 'Send en søt melding til den du sist lå med', 'Be ut den du sist var på date med, på en ny date'].join(SEP) },
+  { id: 'ign', name: 'The Ignition', color: '#ff7a1a', power: 'Chain Reaction', desc: 'Terningen bestemmer hvor mange og hvem som må synge en sang sammen.', weakness: ['Ha på grillvotter', 'Send en tilfeldig melding til en match på Tinder du ikke har snakket med', 'Ta en shot', 'Send en søt melding til den du sist lå med', 'Be ut den du sist var på date med, på en ny date'].join(SEP) },
   { id: 'chaos', name: 'The Chaos King', color: '#35e06f', power: 'Liquid Chaos', desc: 'Ett glass med vann og ett med vodka. Velg en person, som må velge et glass.', weakness: 'Må ta shoten selv hvis personen velger vann' },
   { id: 'wild', name: 'The Wild Card', color: '#ff4fa8', power: 'Reality Shift', desc: 'Velg én som kaster terning og trekker et kort. Terning 2, 4, 5 og 6 gir en shot. Kort fra 2 til 10 gir også en shot.', weakness: 'To shots hvis terningen viser 1 eller 3, og én shot hvis kortet er J, Q, K eller A' },
   { id: 'esc', name: 'The Escapist', color: '#c9d3e0', power: 'Reverse', desc: 'Del ut en shot til alle de andre, og slipp unna alle tidligere Vipps-krav.', weakness: 'Legg ut en Instagram-historie og vipps 25 kroner til en i rommet' },
@@ -34,18 +34,22 @@ export const DUETS = [
 // Lagrede spill med gamle regler får de nye kreftene. Navn, bilder og ladetid beholdes.
 export const upgrade = s => { s.heroes.forEach(h => { const { power, desc, weakness } = HEROES.find(x => x.id === h.id); Object.assign(h, { power, desc, weakness, gen: 2, step: 0 }) }); s.weak = []; s.arena = []; s.pass = {} }
 
+// Grytehansker heter nå grillvotter, også i spill som er i gang
+export const mittens = s => { [...s.heroes, ...s.weak].forEach(x => { for (const k of ['weakness', 'text']) if (x[k]) x[k] = x[k].replace(/grytehansker/g, 'grillvotter') }) }
+
 /* ---------- Svakheter ---------- */
 // Noen svakheter varer en stund. Resten er oppgaver som står til de er gjort.
 const lasts = t => /^(Får ikke|Gå med|Ha |Har |Må ha|Må gå|Kan ikke)/i.test(t)
 const list = h => h.weakness.split(/\s*→\s*/).filter(Boolean)
 export const nextWeak = h => list(h)[(h.step || 0) % (list(h).length || 1)] || ''
+export const weakNr = h => { const n = list(h).length; return n > 1 ? `Nr. ${(h.step || 0) % n + 1} av ${n}` : '' }
 export const explain = t => lasts(t) ? 'Gjelder til tiden er ute.' : ''
 export function addWeak(s, heroId, text, now) {
   const task = !lasts(text), w = { id: uid(), heroId, text, task, vipps: /vipps/i.test(text), until: now + (task ? 1440 : s.settings.weakness) * MIN }
   if (/\ben shot\b/i.test(text)) { const q = takeShot(s, heroId, 1, now); w.shot = q.shot; if (!q.shot) w.text = text.replace(/\ben shot\b/i, 'en alkoholfri shot') }
   s.weak = activeWeak(s, now); s.weak.push(w); return w
 }
-export const randomWeak = s => pick(s.heroes.flatMap(list).filter(lasts).concat(['Ha på grytehansker', 'Gå med sideskille']))
+export const randomWeak = s => pick(s.heroes.flatMap(list).filter(lasts).concat(['Ha på grillvotter', 'Gå med sideskille']))
 export const doneWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; s.weak = s.weak.filter(x => x !== w); log(s, `${nm(s, w.heroId)} er ferdig med svakheten sin.`, w.heroId) }
 const mini = s => pick(s.minis.length ? s.minis : MINIS)
 export const swapWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; if (w.shot) delete s.lastShot[w.heroId]; Object.assign(w, { text: mini(s), shot: false, vipps: false }); log(s, `${nm(s, w.heroId)} byttet svakhet.`, w.heroId) }
@@ -128,7 +132,11 @@ export function activate(s, id, o = {}, now = Date.now()) {
   }
   h.cooldownUntil = now + s.settings.cooldown * MIN
   if (id === 'chaos' || id === 'wild') r.weakness = old ? '' : h.weakness
-  else { const w = addWeak(s, id, nextWeak(h), now); h.step = (h.step || 0) + 1; r.weakness = w.text; r.timed = !w.task }
+  else {
+    // Neste svakhet i rekken tar over, og heltens forrige forsvinner
+    s.weak = s.weak.filter(w => w.heroId !== id || !(w.own || w.task))
+    const nr = weakNr(h), w = addWeak(s, id, nextWeak(h), now); w.own = true; w.nr = nr; h.step = (h.step || 0) + 1; r.weakness = w.text; r.timed = !w.task; r.nr = nr
+  }
   if (old && it?.status === 'active' && !dodge) stack(s, it, role)
   if (it) { if (old) { it.usedBy.push(id); it.notes.push(r.text) } r.itemId = it.id }
   log(s, `${nm(s, id)}${took || ' brukte'}${took ? ' med' : ''} ${r.title}. ${r.text}`, id, now)

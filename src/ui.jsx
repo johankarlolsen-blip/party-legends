@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Hero } from './heroes.jsx'
 import { SUITS, rankName, isRed, hero, nm } from './game.js'
 
-const E = {
-  ki: <><path d="M6 32Q32 8 58 32Q32 56 6 32Z" /><circle cx="32" cy="32" r="9" /><path d="M32 8V2M14 14L10 9M50 14l4-5M32 56v6M14 50l-4 5M50 50l4 5" /></>,
-  plan: <><path d="M32 4 56 18V46L32 60 8 46V18Z" /><path d="M32 4V32L56 46M32 32 8 46" /><circle cx="32" cy="32" r="5" /></>,
-  ign: <path d="M34 3C38 16 52 22 52 40A20 20 0 0 1 12 40C12 30 18 26 20 17 25 21 27 25 27 30 33 24 35 14 34 3ZM32 58C24 52 26 44 32 38 38 44 40 52 32 58Z" />,
-  chaos: <><path d="M6 18 20 30 32 10 44 30 58 18 52 46H12Z" /><path d="M20 46V56M32 46V62M44 46V54" /></>,
-  wild: <><path d="M10 16 30 8 44 46 24 54Z" /><path d="M34 12 54 16 46 56 36 54" /><path d="M26 24 33 30 29 39 22 33Z" /></>,
-  esc: <><path d="M52 22A23 23 0 1 0 55 36" /><path d="M54 6V23H37" /><path d="M24 32H42M24 32 31 25M24 32 31 39" /></>,
-  rev: <><path d="M32 60V22M32 22 22 12 32 3 42 12Z" /><path d="M32 38C22 38 8 32 4 14 14 22 24 22 32 30 40 22 50 22 60 14 56 32 42 38 32 38Z" /><path d="M20 50Q32 42 44 50" /></>,
-}
-export const Emblem = ({ id }) => <svg className="emblem" viewBox="0 0 64 64" aria-hidden="true">{E[id]}</svg>
-export const Face = ({ h }) => h.img ? <img className="face" src={h.img} alt="" /> : <Emblem id={h.id} />
+export const Face = ({ h }) => h.img ? <img className="face" src={h.img} alt="" /> : <Hero h={h} bust />
 export const Chip = ({ s, id, on, onClick, sub, disabled }) => { const h = hero(s, id); return <button type="button" className={'chip' + (on ? ' on' : '')} style={{ '--c': h.color }} onClick={onClick} disabled={disabled} aria-pressed={!!on}><span className="chipface"><Face h={h} /></span><span><b>{nm(s, id)}</b>{(sub || h.player) && <small>{sub || h.player}</small>}</span></button> }
 export const Tag = ({ s, id }) => <b className="tag" style={{ color: hero(s, id).color }}>{nm(s, id)}</b>
 export const Btn = ({ kind = '', ...p }) => <button type="button" className={'btn ' + kind} {...p} />
