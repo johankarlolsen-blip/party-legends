@@ -26,3 +26,12 @@ img,svg{max-width:100%}html{overflow-x:hidden}main{padding-left:max(16px,env(saf
 @media (min-width:1700px) and (min-height:950px){main{zoom:1.3}.tabs button{font-size:18px;min-height:80px}.tabs svg{width:32px;height:32px}}
 @media (hover:hover){.hero:hover,.btn:hover:not(:disabled),.chip:hover:not(:disabled),.opt:hover,.bank button:hover,.activate:hover{filter:brightness(1.18)}}
 @supports not (color:color-mix(in srgb,red,blue)){.heroin{background:#101018}.arena{background:var(--panel)}.chip.on{background:#2b2839}.emblem{fill:none}.rays{background:repeating-conic-gradient(var(--c) 0 7deg,#000 7deg 18deg);opacity:.4}}
+/* Storskjermen viser bare: ingen knapper utenom fullskjerm */
+.display :is(.btn,.activate,.acts,.plus,.backbtn,.pick,.seg,.field,.spotlink,.ask button,.unlink,.spot){display:none!important}
+#root main.display{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}main.display,.gate,.vs{cursor:default;user-select:none}
+.displayfull{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:16px;z-index:21}
+.joincorner{position:fixed;left:16px;top:calc(env(safe-area-inset-top) + 10px);z-index:5;display:grid;grid-template-columns:auto auto;align-items:center;gap:0 10px;padding:6px 12px 6px 6px;background:var(--panel);border-left:3px solid var(--gold)}.joincorner .qr{grid-row:1/3;width:clamp(60px,9vh,90px);height:auto;aspect-ratio:1;margin:0;max-width:none}.joincorner b{font:800 26px/1 var(--head);letter-spacing:.06em;color:var(--gold)}.joincorner small{font-size:13px}
+#root main.display.p-home .title{margin-top:0}
+@media (max-width:899px){.joincorner{display:none}}
+.startall .btn{margin-top:10px;background:#1a1200;color:var(--gold)}
+body:has(.joincorner) main.display .head{padding-left:clamp(170px,15vw,230px)}

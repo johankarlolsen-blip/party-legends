@@ -74,7 +74,7 @@ export function Vote({ s, go }) {
 }
 
 /* ---------- Innstillinger ---------- */
-export function shrink(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const n = 360, c = document.createElement('canvas'), m = Math.min(i.width, i.height); c.width = c.height = n; c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 3, m, m, 0, 0, n, n); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8)) }; i.onerror = no; i.src = u }) }
+export function shrink(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const W = 420, H = 560, c = document.createElement('canvas'), k = Math.min(i.width / 3, i.height / 4), w = k * 3, h = k * 4; c.width = W; c.height = H; c.getContext('2d').drawImage(i, (i.width - w) / 2, (i.height - h) / 4, w, h, 0, 0, W, H); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8)) }; i.onerror = no; i.src = u }) }
 export function Settings({ s, go }) {
   const [open, setOpen] = useState(null), [err, setErr] = useState(''), [minis, setMinis] = useState(s.minis.join('\n')), set = (id, k, v) => commit(d => { hero(d, id)[k] = v })
   const num = (k, v) => commit(d => { d.settings[k] = Math.max(1, Math.min(240, Math.round(+v) || 1)) })

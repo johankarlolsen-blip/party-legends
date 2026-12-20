@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import qrcode from 'qrcode-generator'
 import { startHost, stopHost, commit, join, leave, useNet, myHero } from './store.js'
 import { hero, nm, EXTRA } from './game.js'
@@ -22,6 +22,32 @@ export function Lobby({ s }) {
     <ul>{s.claims.admin && <li style={{ '--c': 'var(--gold)' }}><span className="chipface">★</span><span><b>Hovedstyrer</b></span><button aria-label="Frigjør hovedstyrer" onClick={() => confirm('Koble fra hovedstyreren?') && commit(d => { delete d.claims.admin })}>×</button></li>}{s.heroes.filter(h => s.claims[h.id]).map(h => <li key={h.id} style={{ '--c': h.color }}><span className="chipface"><Face h={h} /></span><span><b>{nm(s, h.id)}</b>{h.player}</span><button aria-label={`Frigjør ${nm(s, h.id)}`} onClick={() => confirm(`Koble fra mobilen til ${nm(s, h.id)}?`) && commit(d => { delete d.claims[h.id] })}>×</button></li>)}</ul>
     {free.length > 0 && <small>{free.length === 7 ? 'Ingen er med ennå.' : `${free.length} ${free.length === 1 ? 'helt' : 'helter'} ledig`}</small>}
     <button className="unlink" onClick={() => confirm('Koble fra alle mobilene? Spillet fortsetter på denne skjermen.') && stopHost()}>Koble fra mobilene</button></aside>
+}
+// På storskjermen: QR-koden over hele skjermen til alle er med, eller til noen trykker «Start uten alle»
+export function Gate({ s }) {
+  const net = useNet(), host = net.mode === 'host', free = s.heroes.filter(h => !s.claims[h.id])
+  useEffect(() => { if (host && !free.length && !s.lobbyDone) commit(d => { d.lobbyDone = true }) }, [host, free.length, s.lobbyDone])
+  if (!host || s.lobbyDone || !free.length) return null
+  const link = `${location.origin}/?rom=${net.code}`, n = s.heroes.length - free.length
+  return <div className="gate" role="dialog" aria-modal="true" aria-label="Bli med">
+    <Qr text={link} />
+    <div className="gateside"><h1>Bli med</h1><p>Skann med kameraet, og velg superhelten din.</p><p className="code">{net.code}</p>
+      {!net.ok && <p className="warn">Får ikke kontakt med nettet. Prøver igjen.</p>}
+      <ul className="gatelist">{s.heroes.map(h => { const on = !!s.claims[h.id]; return <li key={h.id} className={on ? 'in' : ''} style={{ '--c': h.color }}><span className="chipface"><Face h={h} /></span><span><b>{nm(s, h.id)}</b><small>{on ? h.player || 'Er med' : 'Venter …'}</small></span>{on && <em aria-label="Er med">✓</em>}</li> })}</ul>
+      <p className="gatecount"><b>{n} av {s.heroes.length}</b> er med{s.claims.admin ? ', pluss hovedstyrer' : ''}</p>
+      <p className="gatecount">Mangler noen? Trykk «Start uten dem» på en av mobilene.</p></div></div>
+}
+// På mobilene: mens storskjermen viser QR-koden, kan hvem som helst starte uten de som mangler
+export function StartAll({ s }) {
+  const free = s.heroes.filter(h => !s.claims[h.id]); if (s.lobbyDone || !free.length) return null
+  const n = s.heroes.length - free.length
+  return <div className="callout startall"><b>{n} av {s.heroes.length} er med</b>Venter på {free.map(h => nm(s, h.id)).join(', ').replace(/, ([^,]*)$/, ' og $1')}.
+    <Btn onClick={() => confirm(`Starte uten ${free.length === 1 ? 'én helt' : `${free.length} helter`}? De kan fortsatt skanne koden i hjørnet av storskjermen.`) && commit(d => { d.lobbyDone = true })}>Start uten dem</Btn></div>
+}
+// På storskjermen etter start: liten kode i hjørnet for de som kommer senere
+export function JoinCorner({ s }) {
+  const net = useNet(); if (net.mode !== 'host' || !s.lobbyDone || s.heroes.every(h => s.claims[h.id])) return null
+  return <aside className="joincorner" aria-label="Bli med"><Qr text={`${location.origin}/?rom=${net.code}`} /><b>{net.code}</b><small>Skann for å bli med</small></aside>
 }
 // På mobilen: velg helt
 export function Join({ s }) {
