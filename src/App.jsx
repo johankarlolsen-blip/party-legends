@@ -15,10 +15,13 @@ import Stage from './stage.jsx'
 import Versus from './versus.jsx'
 import VS3D from './vs3d.jsx'
 import { armSound, useSoundReady, weakSound } from './sound.js'
+import Karaoke from './karaoke.jsx'
+import { useSpotify, login, finishLogin, startPlayer, wake } from './spotify.js'
 import './extra.css'
 import './theme.css'
 import './poster.css'
 import './depth.css'
+import './props.css'
 const { hero, act, actName } = G
 
 export default function App() {
@@ -28,6 +31,7 @@ export default function App() {
   // Storskjermen: når en battle starter fra en mobil, vises battle-sliden og så arenaen
   const seen = useRef(null), [vs, setVs] = useState(null)
   // Storskjermen: lyd når en ny svakhet slår inn
+  const sing = display ? G.activeItems(s).find(a => (a.type === 'sing' || a.type === 'song') && a.data?.song && a.go !== false) : null
   const seenWeak = useRef(null)
   useEffect(() => {
     if (!display) return
@@ -55,11 +59,12 @@ export default function App() {
   const tabs = guest && !admin ? [['home', 'Min helt'], ['arena', 'Arena'], ['deck', 'Kort'], ['board', 'Alle'], ['more', 'Mer']] : [['home', 'Helter'], ['arena', 'Arena'], ['deck', 'Kort'], ['weak', 'Svakheter'], ['more', 'Mer']]
   return <>
     <main inert={display} className={'p-' + (nav.page === 'board' ? 'home' : me && nav.page === 'home' ? 'mine' : nav.page) + (display ? ' display' : '')} key={nav.page + (nav.heroId || '') + (nav.itemId || '')}>{guest && <StartAll s={s} />}{saveFailed && <p className="warn">Mobilen lar ikke appen lagre. Slå av privat nettlesing, så overlever spillet at siden lukkes.</p>}<P s={s} go={go} fire={fire} nav={nav} />{admin && nav.page === 'more' && <AdminMenu go={go} />}{!guest && nav.page === 'more' && <Lobby s={s} />}</main>
-    {display ? <><Stage /><div className="displayfull"><SoundHint /><Full /></div><JoinCorner s={s} /></> : <nav className="tabs">{tabs.map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><TabIcon k={k === 'board' ? 'weak' : k} />{t}{k === 'arena' && live > 0 && <em>{live}</em>}</button>)}</nav>}
+    {display ? <><Stage /><div className="displayfull"><SpotifyLink /><SoundHint /><Full /></div><JoinCorner s={s} /></> : <nav className="tabs">{tabs.map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><TabIcon k={k === 'board' ? 'weak' : k} />{t}{k === 'arena' && live > 0 && <em>{live}</em>}</button>)}</nav>}
     {fx && <Blast s={s} fx={fx} close={() => setFx(null)} />}
     <Offline />
     <Defs /><div className="grade" aria-hidden="true" />{!guest && <Gate s={s} />}
-    {vs && <Versus s={s} id={vs} done={() => { setVs(null); go('arena', { itemId: vs }) }} />}
+    {sing && <Karaoke s={s} it={sing} hidden={!!vs || (nav.page === 'arena' && nav.itemId !== sing.id)} />}
+    {vs && <Versus key={vs} s={s} id={vs} done={() => { setVs(null); go('arena', { itemId: vs }) }} />}
   </>
 }
 
@@ -83,8 +88,16 @@ function Selfie({ s, id }) {
 // Storskjermen: lyden låses opp ved første trykk. Til da står en liten påminnelse ved Fullskjerm.
 let armed = false
 function SoundHint() {
-  if (!armed) { armed = true; armSound() }
+  useEffect(() => { if (armed) return; armed = true; armSound(); addEventListener('pointerdown', wake, { capture: true, passive: true }); finishLogin().then(startPlayer) }, [])
   return useSoundReady() ? null : <span className="soundhint">Trykk på skjermen for lyd</span>
+}
+// Spotify: én knapp for å koble til, ellers bare en liten status
+function SpotifyLink() {
+  const sp = useSpotify()
+  if (!sp.setup) return null
+  if (sp.error) return <><span className="spoterr">{sp.error}</span>{!sp.linked && <button className="spotbtn" onClick={login}>Koble til Spotify</button>}</>
+  if (!sp.linked) return <button className="spotbtn" onClick={login}>Koble til Spotify</button>
+  return <span className="spotok">{sp.ready ? 'Spotify klar' : 'Spotify starter …'}</span>
 }
 
 /* Lysfiltre for metallteksten: fas med høylys oppe til venstre */

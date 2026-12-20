@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { commit, myHero } from './store.js'
 import { draw, finish, nm, names, isRed, rnd, pick, MINIS, SONGS, TOASTS, rankName, SUITS } from './game.js'
-import { Card, Die, Btn, Tag } from './ui.jsx'
+import { Card, Die, Btn, Tag, Glass } from './ui.jsx'
 
 const upd = (id, fn) => commit(s => { const it = s.arena.find(a => a.id === id); if (it?.status === 'active') fn(it, s) })
 const Seats = ({ s, it, children }) => <div className={'seats n' + Math.min(it.players.length, 4)}>{it.players.map((p, i) => <div className="seat" key={p}><Tag s={s} id={p} />{children(p, i)}</div>)}</div>
@@ -21,7 +21,7 @@ function Rps({ s, it }) {
     if (w >= 0 && d.score[w] === 2) finish(s, it, { winner: it.players[w], loser: it.players[1 - w], text: `${nm(s, it.players[w])} vant stein, saks, papir ${d.score[w]}–${d.score[1 - w]}.` })
   })
   return <>
-    <div className="versus">{it.players.map((p, i) => <div key={p}><Tag s={s} id={p} /><div className={'hand' + (d.last ? ' show' + (d.last[2] === i ? ' win' : '') : '')}>{d.last ? HANDS[d.last[i]][0] : '❔'}</div><div className="bigscore">{score[i]}</div></div>)}</div>
+    <div className="versus">{it.players.map((p, i) => <div key={p}><Tag s={s} id={p} /><div className={'hand' + (d.last ? ' show' + (d.last[2] === i ? ' win' : '') : '')}>{d.last ? HANDS[d.last[i]][0] : <i className="qmark">?</i>}</div><div className="bigscore">{score[i]}</div></div>)}</div>
     {d.last && live && <p className="turn">{d.last[2] < 0 ? 'Likt! Ta runden om igjen.' : <><Tag s={s} id={it.players[d.last[2]]} /> tok runden.</>}</p>}
     {live && <><Turn s={s} id={it.players[turn]}>{turn ? '. Velg uten å kikke.' : '. Velg i skjul.'}</Turn>{can(s, it.players[turn]) && <div className="row3">{HANDS.map(([e, n], i) => <button key={n} className="pickbtn" onClick={() => choose(i)}><span>{e}</span>{n}</button>)}</div>}</>}
   </>
@@ -80,7 +80,6 @@ function HigherLower({ s, it }) {
 }
 
 /* ---------- Vann/vodka-bløff ---------- */
-const Glass = ({ on, hot }) => <svg className={'glass' + (on ? ' on' : '') + (hot ? ' hot' : '')} viewBox="0 0 60 80" aria-hidden="true"><path className="liq" d="M12 30H48L44 70H16Z" /><path d="M8 8H52L45 74H15Z" /></svg>
 function Bluff({ s, it }) {
   const d = it.data, [g, t] = it.players, live = it.status === 'active', B = d.alc ? 'Vodka' : 'Den andre drikken'
   const set = o => upd(it.id, it => Object.assign(it.data, o))

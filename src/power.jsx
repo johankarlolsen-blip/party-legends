@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNow, commit, myHero, allowed } from './store.js'
 import * as G from './game.js'
 import { TWISTS } from './penalty.js'
-import { Face, Chip, Tag, Btn, Card, Die, clock } from './ui.jsx'
+import { Face, Chip, Tag, Btn, Card, Die, clock, Glass } from './ui.jsx'
 import { Head, Pick, Opt, TabIcon } from './pages.jsx'
 import { Cool } from './parts.jsx'
 import './power.css'
@@ -51,7 +51,6 @@ export function Power({ s, go, fire, nav, own }) {
 
 /* ---------- Aktivitetene som hører til kreftene ---------- */
 const upd = (id, fn) => commit(s => { const it = s.arena.find(a => a.id === id); if (it?.status === 'active') fn(s, it) })
-const Glass = ({ on, hot }) => <svg className={'glass' + (on ? ' on' : '') + (hot ? ' hot' : '')} viewBox="0 0 60 80" aria-hidden="true"><path className="liq" d="M12 30H48L44 70H16Z" /><path d="M8 8H52L45 74H15Z" /></svg>
 // Hver person krysser av for seg selv. Alt med drikke kan byttes.
 function Deal({ s, it }) {
   const live = it.status === 'active', l = it.data.list || []

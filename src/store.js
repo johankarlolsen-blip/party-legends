@@ -169,6 +169,6 @@ if (/^[A-HJ-NP-Z2-9]{6}$/.test(asked)) {
 } else {
   save(); const r = store.get(ROOM)
   // Storskjermen starter rett med QR-koden, med mindre noen har koblet fra mobilene med vilje
-  if (r?.code && r.key) open(r); else if (!store.get(SOLO)) startHost()
+  if (r?.code && r.key) open(r); else if (!store.get(SOLO) && matchMedia('(min-width: 900px) and (pointer: fine)').matches) startHost()
   window.addEventListener('storage', e => { if (e.key === KEY && !room) { state = load(); emit() } })
 }

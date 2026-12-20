@@ -11,6 +11,7 @@ export default function VS3D({ a = '#ff3946', b = '#3d7bff', delay = 0, classNam
   const ref = useRef()
   useEffect(() => {
     let dead = false, stop = () => {}
+    const t0 = performance.now()
     ;(async () => {
       const THREE = await import('three')
       const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js')
@@ -42,7 +43,7 @@ export default function VS3D({ a = '#ff3946', b = '#3d7bff', delay = 0, classNam
       const size = () => { const w = cv.clientWidth || 1, h = cv.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 50 * Math.max(1, 1.25 / cam.aspect); cam.updateProjectionMatrix() }
       size(); const ro = new ResizeObserver(size); ro.observe(cv)
 
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now()
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
       const ease = k => 1 - Math.pow(1 - k, 3)
       let raf = 0
       const frame = now => {

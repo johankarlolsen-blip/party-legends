@@ -61,6 +61,7 @@ function Sparks({ colors }) {
 export default function Versus({ s, id, done }) {
   const it = s.arena.find(a => a.id === id), ref = useRef(done); ref.current = done
   useEffect(() => { const t = setTimeout(() => ref.current(), VS_MS), quiet = battleSound(HIT / 1000, VS_MS / 1000); return () => { clearTimeout(t); quiet?.() } }, [])
+  useEffect(() => { if (!it) ref.current() }, [!it])
   if (!it) return null
   const by = hero(s, it.by), power = !!it.power, ps = it.players.map(p => hero(s, p)), duel = power || ps.length === 2
   const left = power ? by : ps[0], right = power ? ps : [ps[1]]

@@ -47,6 +47,9 @@ export default function Auras() {
         const id = el.dataset.hero, k = KIND[id]; if (!k) continue
         const r = el.getBoundingClientRect(); if (!r.width) continue
         const pic = el.querySelector('.hpic')?.getBoundingClientRect() || r
+        // Effekten holder seg til bildet: litt ut på sidene og over, aldri ned i svakhetsteksten eller inn på nabokortet
+        const B = [pic.left - 10, pic.top - 50, pic.right + 10, pic.bottom]
+        g.save(); g.beginPath(); g.rect(B[0], B[1], B[2] - B[0], B[3] - B[1]); g.clip()
         if (k.type === 'bolt') {
           // Nye lyn med ujevne mellomrom, hvert blinker i noen bilder
           let l = live.get(id) || []; if (R() < .16) l.push({ e: edge(pic), len: 26 + R() * 46, life: 3 + Math.floor(R() * 3), seed: R() })
@@ -55,7 +58,7 @@ export default function Auras() {
           // Glødende kant som pulserer
           g.globalAlpha = .25 + .15 * Math.sin(t * 6 + r.left); g.strokeStyle = k.glow; g.lineWidth = 3; g.strokeRect(pic.left + 1, pic.top + 1, pic.width - 2, pic.height - 2)
         } else if (k.type === 'clock') {
-          const cx = pic.left + pic.width / 2, cy = pic.top + pic.height * .62, rx = pic.width * .62, ry = pic.width * .2
+          const cx = pic.left + pic.width / 2, cy = pic.top + pic.height * .62, rx = pic.width * .5, ry = pic.width * .17
           for (const [s, dir, a] of [[1, 1, .9], [.78, -1.4, .6]]) {
             g.save(); g.translate(cx, cy); g.rotate(-.18 * dir)
             g.globalAlpha = a * .55; g.strokeStyle = k.glow; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, rx * s, ry * s, 0, 0, Math.PI * 2); g.stroke()
@@ -64,10 +67,10 @@ export default function Auras() {
             for (let i = 0; i < 12; i++) { const a2 = t * .5 * dir + i * Math.PI / 6, x = Math.cos(a2) * rx * s, y = Math.sin(a2) * ry * s; g.globalAlpha = a * (.35 + .65 * (Math.sin(a2) + 1) / 2); i % 3 ? g.fillRect(x - 1, y - 1, 2, 2) : g.fillText(ROMAN[i / 3], x, y) }
             g.restore()
           }
-          if (R() < .3) parts.push({ x: cx + (R() - .5) * rx * 2, y: cy + (R() - .5) * ry * 2, vx: (R() - .5) * .3, vy: -.4 - R() * .5, life: 1, d: .015, c: k.core, s: 1.5, kind: 'dot' })
+          if (R() < .3) parts.push({ b: B, x: cx + (R() - .5) * rx * 2, y: cy + (R() - .5) * ry * 2, vx: (R() - .5) * .3, vy: -.4 - R() * .5, life: 1, d: .015, c: k.core, s: 1.5, kind: 'dot' })
         } else if (k.type === 'cards') {
-          if (R() < .07) { const e = edge(pic); parts.push({ x: e[0], y: e[1], vx: e[2] * .4 + (R() - .5) * .6, vy: -.5 - R() * .6, rot: R() * 6, vr: (R() - .5) * .05, life: 1, d: .006, c: k.core, s: 12 + R() * 10, kind: 'card', g: SUITS[Math.floor(R() * SUITS.length)] }) }
-          if (R() < .25) parts.push({ x: pic.left + R() * pic.width, y: pic.bottom, vx: (R() - .5) * .4, vy: -1 - R(), life: 1, d: .012, c: k.glow, s: 1.8, kind: 'dot' })
+          if (R() < .07) { const e = edge(pic); parts.push({ b: B, x: e[0], y: e[1], vx: e[2] * .4 + (R() - .5) * .6, vy: -.5 - R() * .6, rot: R() * 6, vr: (R() - .5) * .05, life: 1, d: .006, c: k.core, s: 12 + R() * 10, kind: 'card', g: SUITS[Math.floor(R() * SUITS.length)] }) }
+          if (R() < .25) parts.push({ b: B, x: pic.left + R() * pic.width, y: pic.bottom, vx: (R() - .5) * .4, vy: -1 - R(), life: 1, d: .012, c: k.glow, s: 1.8, kind: 'dot' })
         } else if (k.type === 'smoke') {
           // Spøkelsesrøyk: bølgende tråder langs høyre kant
           for (let j = 0; j < 5; j++) {
@@ -79,14 +82,15 @@ export default function Auras() {
           g.globalAlpha = .12 + .06 * Math.sin(t * 2); g.fillStyle = k.glow; g.fillRect(pic.left, pic.top, pic.width, pic.height)
         } else if (k.type === 'phoenix') {
           // Flammetunger langs toppen og gnister som stiger
-          for (let i = 0; i < 3; i++) if (R() < .9) parts.push({ x: pic.left + R() * pic.width, y: pic.bottom - R() * pic.height * .3, vx: (R() - .5) * .5, vy: -1.2 - R() * 1.8, life: 1, d: .012 + R() * .01, c: R() < .5 ? k.core : k.glow, s: 1.2 + R() * 2.2, kind: 'spark' })
+          for (let i = 0; i < 3; i++) if (R() < .9) parts.push({ b: B, x: pic.left + R() * pic.width, y: pic.bottom - R() * pic.height * .3, vx: (R() - .5) * .5, vy: -1.2 - R() * 1.8, life: 1, d: .012 + R() * .01, c: R() < .5 ? k.core : k.glow, s: 1.2 + R() * 2.2, kind: 'spark' })
           const gr = g.createLinearGradient(0, pic.bottom, 0, pic.top); gr.addColorStop(0, k.glow + '55'); gr.addColorStop(.5, k.glow + '00')
           g.globalAlpha = .6 + .3 * Math.sin(t * 3); g.fillStyle = gr; g.fillRect(pic.left, pic.top, pic.width, pic.height)
         }
+        g.restore()
       }
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i]; p.x += p.vx; p.y += p.vy; p.life -= p.d; if (p.rot != null) p.rot += p.vr
-        if (p.life <= 0) { parts.splice(i, 1); continue }
+        if (p.life <= 0 || (p.b && (p.x < p.b[0] || p.x > p.b[2] || p.y < p.b[1] || p.y > p.b[3]))) { parts.splice(i, 1); continue }
         g.globalAlpha = Math.min(1, p.life * 1.5)
         if (p.kind === 'card') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = '#fffdf2'; g.globalAlpha *= .85; g.fillRect(-p.s * .36, -p.s / 2, p.s * .72, p.s); g.fillStyle = /[♥♦]/.test(p.g) ? '#d0122e' : '#111'; g.font = `700 ${p.s * .6}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.g, 0, 1); g.restore() }
         else if (p.kind === 'spark') { g.strokeStyle = p.c; g.lineWidth = p.s; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 3, p.y - p.vy * 3); g.stroke() }

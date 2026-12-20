@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { SUITS, rankName, isRed, hero, nm } from './game.js'
 
 const E = {
@@ -34,4 +34,28 @@ export function Die({ value, roll = 0 }) {
   const [x, y] = ROT[st.v], k = st.t * 360
   return <div className={'die' + (value ? '' : ' idle')} role="img" aria-label={value ? `Terningen viser ${value}` : 'Terning'}><div className="cube" style={{ transform: `rotateX(${x + k}deg) rotateY(${y + k}deg)` }}>
     {[1, 2, 3, 4, 5, 6].map(n => <div key={n} className={'side s' + n}>{Array.from({ length: 9 }, (_, i) => <span key={i} className={PIPS[n].includes(i + 1) ? 'pip' : ''} />)}</div>)}</div></div>
+}
+
+// Krystallglass med tykk bunn, lysrefleks og væske med menisk. hot = den sterke drikken (gyllen), ellers vann.
+export function Glass({ on, hot }) {
+  const id = useId().replace(/:/g, '')
+  return <svg className={'glass' + (on ? ' on' : '') + (hot ? ' hot' : '')} viewBox="0 0 80 110" aria-hidden="true">
+    <defs>
+      <linearGradient id={id + 'b'} x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity=".34" /><stop offset=".18" stopColor="#fff" stopOpacity=".06" /><stop offset=".7" stopColor="#fff" stopOpacity=".03" /><stop offset=".92" stopColor="#fff" stopOpacity=".22" /><stop offset="1" stopColor="#fff" stopOpacity=".4" /></linearGradient>
+      <linearGradient id={id + 'l'} x1="0" y1="0" x2="0" y2="1">{hot ? <><stop offset="0" stopColor="#ffe9a6" /><stop offset=".35" stopColor="#f0a428" /><stop offset="1" stopColor="#8a4a06" /></> : <><stop offset="0" stopColor="#e6f6ff" stopOpacity=".85" /><stop offset=".4" stopColor="#7cc4ff" stopOpacity=".55" /><stop offset="1" stopColor="#2a6fc4" stopOpacity=".7" /></>}</linearGradient>
+      <linearGradient id={id + 'f'} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity=".12" /></linearGradient>
+      <clipPath id={id + 'c'}><path d="M13 9H67L61 90H19Z" /></clipPath>
+    </defs>
+    <ellipse cx="40" cy="106" rx="26" ry="3.5" fill="#000" opacity=".55" />
+    <g clipPath={`url(#${id}c)`}>
+      <rect className="lq" x="0" y="38" width="80" height="60" fill={`url(#${id}l)`} />
+      <ellipse cx="40" cy="38" rx="27" ry="2.4" fill="#fff" opacity=".55" />
+      {hot && <g fill="#fff6d6" opacity=".7"><circle cx="31" cy="76" r="1.3" /><circle cx="47" cy="64" r="1" /><circle cx="40" cy="84" r="1.6" /><circle cx="52" cy="80" r="1" /></g>}
+    </g>
+    <path d="M9 5H71L63.5 97Q62.8 104 56 104H24Q17.2 104 16.5 97Z" fill={`url(#${id}b)`} stroke="#ffffffb0" strokeWidth="1.4" />
+    <path d="M18 90H62L61.3 98Q60.8 101.5 56 101.5H24Q19.2 101.5 18.7 98Z" fill={`url(#${id}f)`} />
+    <path d="M14 10L19.5 84" stroke="#fff" strokeOpacity=".75" strokeWidth="2.6" strokeLinecap="round" />
+    <path d="M64 12L61.5 46" stroke="#fff" strokeOpacity=".35" strokeWidth="1.6" strokeLinecap="round" />
+    <ellipse cx="40" cy="5" rx="31" ry="2.6" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.2" />
+  </svg>
 }
