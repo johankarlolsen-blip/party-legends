@@ -52,7 +52,7 @@ export const rankName = r => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[r] || Strin
 export const newDeck = () => shuffle(['H', 'D', 'C', 'S'].flatMap(s => Array.from({ length: 13 }, (_, i) => ({ s, r: i + 2 }))))
 
 export const initial = () => ({
-  v: 1, heroes: HEROES.map(h => ({ ...h, player: '', img: '', cooldownUntil: 0 })), weak: [], arena: [], feed: [],
+  v: 1, heroes: HEROES.map(h => ({ ...h, player: '', img: `/heroes/${h.id}.jpg`, cooldownUntil: 0 })), weak: [], arena: [], feed: [],
   deck: newDeck(), drawn: [], settings: { cooldown: 60, weakness: 15 },
   acts: Object.fromEntries(ACTS.map(a => [a.id, { on: true, name: a.name }])), minis: MINIS,
   program: PROGRAM.map(([time, title]) => ({ id: uid(), time, title })),

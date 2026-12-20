@@ -1,6 +1,6 @@
 import { useSyncExternalStore, useEffect, useState } from 'react'
 import { initial, HEROES, seeded } from './game.js'
-const KEY = 'party-legends-v1', ROOM = 'party-legends-rom', ME = 'party-legends-meg'
+const KEY = 'party-legends-v1', ROOM = 'party-legends-rom', ME = 'party-legends-meg', SOLO = 'party-legends-alene'
 // Reserve for eldre nettlesere
 if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i] } })
 const clone = typeof structuredClone === 'function' ? structuredClone : x => JSON.parse(JSON.stringify(x))
@@ -13,7 +13,7 @@ const OLD = {
   chaos: ['En frivillig motstander smaker fra ett av to shotglass. Avslør bløffen.'],
 }
 const lift = s => {
-  s.heroes.forEach(h => { if (OLD[h.id]?.includes(h.desc)) h.desc = HEROES.find(x => x.id === h.id).desc; if (h.cooldown2) { h.cooldownUntil = Math.max(h.cooldownUntil, h.cooldown2); delete h.cooldown2 } })
+  s.heroes.forEach(h => { if (!h.img) h.img = `/heroes/${h.id}.jpg`; if (OLD[h.id]?.includes(h.desc)) h.desc = HEROES.find(x => x.id === h.id).desc; if (h.cooldown2) { h.cooldownUntil = Math.max(h.cooldownUntil, h.cooldown2); delete h.cooldown2 } })
   if (!s.hour) { s.settings = { ...s.settings, cooldown: 60 }; s.hour = true }
   s.arena = s.arena.map(a => ({ stake: true, level: 1, combo: [], extra: [], share: false, banned: [], safe: [], ...a }))
   return s
@@ -107,8 +107,8 @@ async function hostLoop(mine) {
   }
 }
 const open = r => { room = r; pushed = 0; dirty = true; setNet({ mode: 'host', code: r.code, ok: true }); hostLoop(r) }
-export function startHost() { const r = { code: rid(6).toUpperCase(), key: rid(32), epoch: rid(8), rev: 1, v: 1, acks: {} }; state = { ...state, claims: {} }; save(); store.set(ROOM, r); open(r) }
-export function stopHost() { room = null; store.del(ROOM); state = { ...state, claims: {} }; save(); setNet({ mode: 'solo', code: '', ok: true }) }
+export function startHost() { store.del(SOLO); const r = { code: rid(6).toUpperCase(), key: rid(32), epoch: rid(8), rev: 1, v: 1, acks: {} }; state = { ...state, claims: {}, lobbyDone: false }; save(); store.set(ROOM, r); open(r) }
+export function stopHost() { room = null; store.del(ROOM); store.set(SOLO, true); state = { ...state, claims: {}, lobbyDone: false }; save(); setNet({ mode: 'solo', code: '', ok: true }) }
 
 /* ---------- Mobil ---------- */
 let base = null, pending = [], flying = null, busy = false, seq = Date.now(), seen = Date.now(), moved = Date.now(), cid = ''
@@ -146,8 +146,8 @@ async function guestLoop() {
 export const myHero = s => net.mode === 'guest' ? Object.keys(s.claims || {}).find(h => h !== 'admin' && s.claims[h] === cid) || '' : ''
 // Hovedstyrer på mobil kan det samme som storskjermen
 export const isAdmin = s => net.mode === 'guest' && !!cid && s.claims?.admin === cid
-// Spillere svarer for seg selv. Hovedstyrer og storskjerm kan alltid, og helter uten mobil kan styres av hvem som helst.
-export const allowed = (s, ids) => { const me = myHero(s); return !me || ids.includes(me) || ids.every(i => !s.claims?.[i]) }
+// Storskjermen viser bare. Spillere svarer for seg selv. Hovedstyrer kan alltid, og helter uten mobil kan styres av hvem som helst.
+export const allowed = (s, ids) => { if (net.mode === 'host') return false; const me = myHero(s); return !me || ids.includes(me) || ids.every(i => !s.claims?.[i]) }
 export const leave = () => commit(s => { for (const k of Object.keys(s.claims)) if (s.claims[k] === cid) delete s.claims[k] })
 export const join = (h, name) => commit(s => { if (s.claims[h] && s.claims[h] !== cid) return false; for (const k of Object.keys(s.claims)) if (s.claims[k] === cid) delete s.claims[k]; s.claims[h] = cid; const x = s.heroes.find(y => y.id === h); if (name && x) x.player = name; return true })
 
@@ -167,6 +167,8 @@ if (/^[A-HJ-NP-Z2-9]{6}$/.test(asked)) {
   document.querySelector('link[rel=manifest]')?.remove()
   state = initial(); net = { mode: 'guest', code: asked, ok: true, ready: false, error: '' }; guestLoop()
 } else {
-  save(); const r = store.get(ROOM); if (r?.code && r.key) open(r)
+  save(); const r = store.get(ROOM)
+  // Storskjermen starter rett med QR-koden, med mindre noen har koblet fra mobilene med vilje
+  if (r?.code && r.key) open(r); else if (!store.get(SOLO) && matchMedia('(min-width: 900px) and (pointer: fine)').matches) startHost()
   window.addEventListener('storage', e => { if (e.key === KEY && !room) { state = load(); emit() } })
 }

@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useNow, commit, myHero, allowed } from './store.js'
 import * as G from './game.js'
 import { TWISTS } from './penalty.js'
-import { Face, Chip, Tag, Btn, Card, Die, clock } from './ui.jsx'
+import { Face, Chip, Tag, Btn, Card, Die, clock, Glass } from './ui.jsx'
 import { Head, Pick, Opt, TabIcon } from './pages.jsx'
-import { Cool } from './parts.jsx'
+import { Cool, Lyrics } from './parts.jsx'
 import './power.css'
 const { nm, hero, actName } = G
 
@@ -51,7 +51,6 @@ export function Power({ s, go, fire, nav, own }) {
 
 /* ---------- Aktivitetene som hører til kreftene ---------- */
 const upd = (id, fn) => commit(s => { const it = s.arena.find(a => a.id === id); if (it?.status === 'active') fn(s, it) })
-const Glass = ({ on, hot }) => <svg className={'glass' + (on ? ' on' : '') + (hot ? ' hot' : '')} viewBox="0 0 60 80" aria-hidden="true"><path className="liq" d="M12 30H48L44 70H16Z" /><path d="M8 8H52L45 74H15Z" /></svg>
 // Hver person krysser av for seg selv. Alt med drikke kan byttes.
 function Deal({ s, it }) {
   const live = it.status === 'active', l = it.data.list || []
@@ -63,7 +62,7 @@ function Sing({ s, it }) {
   if (!id) return null
   return <><p className="turn">{it.players.map((p, i) => <span key={p}>{i > 0 && (i === it.players.length - 1 ? ' og ' : ', ')}<Tag s={s} id={p} /></span>)} synger</p><p className="quote mission" key={id}>{t}</p><p className="hint">{who}</p>
     {live && !me && <iframe className="spot" key={'f' + id} title={`Spill ${t} på Spotify`} src={`https://open.spotify.com/embed/track/${id}?theme=0`} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />}
-    {live && <><a className="btn spotlink" href={`https://open.spotify.com/track/${id}`} target="_blank" rel="noreferrer">Åpne i Spotify</a><div className="row2"><Btn onClick={() => upd(it.id, G.newDuet)}>Ny sang</Btn><Btn kind="gold" onClick={() => upd(it.id, (s, it) => G.settle(s, it, `${G.names(s, it.players)} sang «${it.data.song[0]}».`))}>Vi sang den</Btn></div></>}</>
+    {live && <Lyrics s={s} it={it} />}{live && <><a className="btn spotlink" href={`https://open.spotify.com/track/${id}`} target="_blank" rel="noreferrer">Åpne i Spotify</a><div className="row2"><Btn onClick={() => upd(it.id, G.newDuet)}>Ny sang</Btn><Btn kind="gold" onClick={() => upd(it.id, (s, it) => G.settle(s, it, `${G.names(s, it.players)} sang «${it.data.song[0]}».`))}>Vi sang den</Btn></div></>}</>
 }
 function TwoGlasses({ s, it }) {
   const d = it.data, p = it.players[0], me = myHero(s), boss = me ? me === it.by : false, [peek, setPeek] = useState(false), done = d.pick != null, hard = d.free ? 'alkoholfri shot' : 'vodka'

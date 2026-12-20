@@ -23,6 +23,18 @@ export function Lobby({ s }) {
     {free.length > 0 && <small>{free.length === 7 ? 'Ingen er med ennå.' : `${free.length} ${free.length === 1 ? 'helt' : 'helter'} ledig`}</small>}
     <button className="unlink" onClick={() => confirm('Koble fra alle mobilene? Spillet fortsetter på denne skjermen.') && stopHost()}>Koble fra mobilene</button></aside>
 }
+// På mobilene: mens storskjermen viser QR-koden, kan hvem som helst starte uten de som mangler
+export function StartAll({ s }) {
+  const free = s.heroes.filter(h => !s.claims[h.id]); if (s.lobbyDone || !free.length) return null
+  const n = s.heroes.length - free.length
+  return <div className="callout startall"><b>{n} av {s.heroes.length} er med</b>Venter på {free.map(h => nm(s, h.id)).join(', ').replace(/, ([^,]*)$/, ' og $1')}.
+    <Btn onClick={() => confirm(`Starte uten ${free.length === 1 ? 'én helt' : `${free.length} helter`}? De kan fortsatt skanne koden i hjørnet av storskjermen.`) && commit(d => { d.lobbyDone = true })}>Start uten dem</Btn></div>
+}
+// På storskjermen etter start: liten kode i hjørnet for de som kommer senere
+export function JoinCorner({ s }) {
+  const net = useNet(); if (net.mode !== 'host' || !s.lobbyDone || s.heroes.every(h => s.claims[h.id])) return null
+  return <button className="joincorner" aria-label="Vis QR-koden stort" onClick={() => commit(d => { d.lobbyDone = false })}><Qr text={`${location.origin}/?rom=${net.code}`} /><b>{net.code}</b><small>Skann for å bli med</small></button>
+}
 // På mobilen: velg helt
 export function Join({ s }) {
   const net = useNet(), [pick, setPick] = useState(''), [name, setName] = useState(''), h = pick && hero(s, pick)

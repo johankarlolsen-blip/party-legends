@@ -1,14 +1,26 @@
-import { useNet } from './store.js'
+import { useEffect, useState } from 'react'
+import { useNet, commit } from './store.js'
 import { nm } from './game.js'
 import { Face } from './ui.jsx'
 import { Qr } from './lobby.jsx'
-import { Duelists } from './fight.jsx'
-import Full from './full.jsx'
-// Fyller hele skjermen når siden åpnes, til alle sju er inne eller noen trykker på krysset
-export default function QrScreen({ s, close }) {
-  const net = useNet(), n = s.heroes.filter(h => s.claims[h.id]).length
-  return <div className="qrscreen" role="dialog" aria-modal="true" aria-label="QR-kode for å bli med"><div className="qrfull"><Full /></div><button className="qrx" aria-label="Lukk QR-koden" onClick={close}>×</button><Duelists s={s} />
+import './qrscreen.css'
+
+// To helter som braker sammen på hver side av QR-koden. Paret byttes jevnlig.
+function Duel({ s }) {
+  const [n, set] = useState(0), hs = s.heroes, a = hs[n % 7], b = hs[(n + 1 + Math.floor(n / 7) % 6) % 7]
+  useEffect(() => { const t = setInterval(() => set(x => x + 1), 8000); return () => clearInterval(t) }, [])
+  return [[a, 'l'], [b, 'r']].map(([h, k]) => <div key={k + n} className={'qrduel ' + k} style={{ '--c': h.color }} aria-hidden="true"><div className="qrcard"><Face h={h} /><b>{nm(s, h.id)}</b></div><i className="qrbolt" /><i className="qrhit" /></div>)
+}
+
+// Fyller storskjermen til alle sju er inne, noen trykker på krysset, eller noen velger «Start uten dem» på mobilen
+export default function QrScreen({ s }) {
+  const net = useNet(), n = s.heroes.filter(h => s.claims[h.id]).length, all = n === s.heroes.length, done = () => commit(d => { d.lobbyDone = true })
+  useEffect(() => { if (all && !s.lobbyDone) done() }, [all, s.lobbyDone])
+  if (s.lobbyDone || all) return null
+  return <div className="qrscreen" role="dialog" aria-modal="true" aria-label="QR-kode for å bli med">
+    <button className="qrx" aria-label="Lukk QR-koden" onClick={done}>×</button><Duel s={s} />
     <div className="qrmid"><h1>Party Legends</h1><Qr text={`${location.origin}/?rom=${net.code}`} /><p>Skann med kameraet, og velg superhelten din.</p><p className="code">{net.code}</p>
       {!net.ok && <p className="warn">Får ikke kontakt med nettet. Prøver igjen.</p>}
-      <p>{n} av 7 er med</p><ul className="roll">{s.heroes.map(h => <li key={h.id} className={s.claims[h.id] ? 'in' : ''} style={{ '--c': h.color }}><span><Face h={h} /></span>{nm(s, h.id)}</li>)}</ul></div></div>
+      <p><b>{n} av {s.heroes.length}</b> er med{s.claims.admin ? ', pluss hovedstyrer' : ''}</p>
+      <ul className="roll">{s.heroes.map(h => <li key={h.id} className={s.claims[h.id] ? 'in' : ''} style={{ '--c': h.color }}><span><Face h={h} /></span>{nm(s, h.id)}</li>)}</ul></div></div>
 }

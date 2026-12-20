@@ -1,0 +1,26 @@
+.qrscreen{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 45%,#2a2140,#000 70%);display:grid;place-items:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px 14px;text-align:center}
+.qrmid{position:relative;z-index:1;display:grid;justify-items:center;gap:1.3vh}.qrmid h1{font-size:clamp(44px,8.5vh,104px);text-transform:uppercase}.qrmid .qr{width:min(48vh,82vw);height:auto;aspect-ratio:1;max-width:none;margin:0;box-shadow:0 0 0 5px var(--gold)}.qrmid p{margin:0;font-size:clamp(17px,2.4vh,28px)}.qrmid .code{font:800 clamp(34px,5.6vh,68px)/1 var(--head);letter-spacing:.06em}
+.qrx{position:fixed;z-index:22;top:max(12px,env(safe-area-inset-top));right:14px;width:60px;height:60px;font-size:42px;line-height:1;color:#fff;background:#26232f;border:0;cursor:pointer}.qrx:hover,.qrx:focus-visible{background:#443e58}
+body:has(.qrscreen) .displayfull{right:90px;top:calc(env(safe-area-inset-top) + 18px)}
+.roll{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;list-style:none;margin:0;padding:0}.roll li{width:clamp(44px,8vh,88px);font-size:13px;line-height:1.15;color:var(--dim)}.roll span{display:block;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid #3a3747;filter:grayscale(1);opacity:.45}.roll .face{width:100%;height:100%;object-fit:cover;object-position:50% 12%}.roll .in span{border-color:var(--c);filter:none;opacity:1;animation:qrpop .4s}.roll .in{color:var(--c);font-weight:700}
+.qrduel{position:fixed;top:50%;width:min(25vw,42vh);aspect-ratio:3/4;translate:0 -50%}.qrduel.l{left:4vw}.qrduel.r{right:4vw;--m:-1}
+.qrcard{position:absolute;inset:0;overflow:hidden;border:4px solid var(--c);box-shadow:0 0 60px -6px var(--c);animation:qrin .6s cubic-bezier(.2,1.2,.4,1) both,qrstrike 4s .6s linear infinite}.r .qrcard{animation-delay:0s,2.6s}
+.qrcard .face{width:100%;height:100%;object-fit:cover;object-position:50% 15%;border-radius:0}.qrcard b{position:absolute;inset:auto 0 0;padding:34% 6px 12px;font:800 italic clamp(22px,2.6vw,50px)/1 var(--head);text-transform:uppercase;color:#fff;background:linear-gradient(transparent,#000d)}
+.qrbolt{position:absolute;top:38%;left:calc(50% + 34%*var(--m,1));width:70px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,var(--c) 45%,transparent 72%);opacity:0;animation:qrbolt 4s .6s linear infinite}
+.qrhit{position:absolute;top:22%;left:20%;width:60%;aspect-ratio:1;background:#fff;clip-path:polygon(50% 0,59% 32%,85% 12%,70% 42%,100% 50%,70% 58%,85% 88%,59% 68%,50% 100%,41% 68%,15% 88%,30% 58%,0 50%,30% 42%,15% 12%,41% 32%);opacity:0;animation:qrhit 4s 2.6s linear infinite}.r .qrhit{animation-delay:.6s}.r .qrbolt{animation-delay:2.6s}
+@keyframes qrin{from{opacity:0;transform:translateX(calc(-120%*var(--m,1)))}}
+@keyframes qrstrike{0%{transform:none}5%{transform:translateX(calc(-7%*var(--m,1))) rotate(calc(-4deg*var(--m,1)))}10%,13%{transform:translateX(calc(16%*var(--m,1))) rotate(calc(7deg*var(--m,1)))}22%,66%{transform:none}69%{transform:translateX(calc(-12%*var(--m,1))) rotate(calc(-9deg*var(--m,1)))}82%,100%{transform:none}}
+@keyframes qrbolt{0%,9%{opacity:0;transform:none}10%{opacity:1}16%{opacity:1;transform:translateX(calc(52vw*var(--m,1))) scale(1.8)}17%,100%{opacity:0;transform:translateX(calc(52vw*var(--m,1)))}}
+@keyframes qrhit{0%,15%{opacity:0;transform:scale(.2)}16%{opacity:1;transform:scale(1.1) rotate(12deg)}21%{opacity:.85;transform:scale(.9) rotate(24deg)}24%,100%{opacity:0;transform:scale(.3)}}
+@keyframes qrpop{50%{transform:scale(1.2)}}
+@media (max-width:1000px),(max-aspect-ratio:13/10){.qrduel{display:none}}
+.nr{font-weight:700;color:var(--gold)}
+button.joincorner{border-top:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+/* Når en kamp er avgjort: taperen går i bakken, vinneren jubler */
+.castp.lost{animation:castko .9s .2s cubic-bezier(.3,.1,.5,1) both}.castp.won{animation:castwin .45s ease-in-out .9s 6 alternate}
+@keyframes castko{0%{transform:none}30%{transform:translateY(-22%) rotate(14deg)}65%{transform:translateY(10%) rotate(24deg)}80%{transform:translateY(4%) rotate(17deg)}100%{transform:translateY(8%) rotate(20deg)}}@keyframes castwin{to{transform:translateY(-8%) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.qrcard,.qrbolt,.qrhit,.castp.won{animation:none}}
+/* Arenaen på storskjermen: ingen tomme rader over innholdet, og sju spillere får plass */
+@media (min-width:900px){#root .display .arena{row-gap:0}#root .display .arena>*:not(.arenahead)+*{margin-top:14px}#root .display.p-arena .deal-list:has(li:nth-child(5)){grid-template-columns:1fr 1fr}}
+@media (min-width:1700px) and (min-height:950px){#root .display .arena{min-height:calc((100vh - 150px)/1.365)}}
+.vsflat{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 italic clamp(60px,11vw,200px)/1 var(--head);color:var(--gold);text-shadow:0 0 40px #fff8,0 6px 0 #000}.castvs3{position:relative}.castvs3 .vsflat{font-size:72px}
