@@ -34,6 +34,7 @@ export function Power({ s, go, fire, nav, own }) {
     <Head title={h.name} back={own ? null : nav.itemId ? 'arena' : me && me !== id ? 'board' : 'home'} go={go} />
     <section className="powerhero"><div className="bigart"><Face h={h} /></div><h2>{alt ? X.name : h.power}</h2><p>{alt ? X.desc : builds ? `${actName(s, item.type)} venter på start. Kraften øker straffepotten.` : h.desc}</p></section>
     {G.activeWeak(s, now).filter(w => w.heroId === id).map(w => <WeakLine key={w.id} s={s} w={w} now={now} />)}
+    {G.weakList(h).length > 1 && <ol className="wlist" aria-label="Svakhetene i rekkefølge">{G.weakList(h).map((w, i) => <li key={i} className={w.state}><b>{w.t}</b><em>{w.state === 'used' ? 'Brukt' : w.state === 'next' ? 'Neste' : ''}</em></li>)}</ol>}
     {X && cd <= 0 && (!me || me === id) && <div className="seg">{[[false, h.power], [true, X.name]].map(([k, n]) => <button key={n} className={alt === k ? 'on' : ''} aria-pressed={alt === k} onClick={() => { setAlt(k); setErr('') }}>{n}</button>)}</div>}
     {why ? <div className="blocked">{cd > 0 && <div className="ringhero"><Cool s={s} h={h} now={now} big /></div>}<p className="why">{why}</p>{cd > 0 || (me && me !== id) ? null : <Btn onClick={() => go(run ? 'arena' : 'bank')}>{run ? 'Gå til arenaen' : 'Start en aktivitet'}</Btn>}</div> : <>
       {id === 'rev' && !alt && <Pick label="Hvilken superkraft?">{rest.map(p => <Chip key={p} s={s} id={p} sub={hero(s, p).power} on={copy === p} onClick={() => { setCopy(p); setErr('') }} />)}</Pick>}
@@ -45,17 +46,16 @@ export function Power({ s, go, fire, nav, own }) {
       {err && <p className="warn">{err}</p>}
       {(builds || override) && <p className="hint">Straffepott: {TWISTS[role]}.</p>}
       <button className="activate" disabled={id === 'rev' && !alt && !copy} onClick={use}>Aktiver {alt ? X.name : h.power}</button>
-      <p className="hint">Gir {s.settings.cooldown} min lading. Svakhet: {G.nextWeak(h)}.</p></>}
+      <p className="hint">Gir {s.settings.cooldown} min lading. Neste svakhet{G.weakNr(h) && ` (${G.weakNr(h).toLowerCase()})`}: {G.nextWeak(h)}.</p></>}
   </div>
 }
 
 /* ---------- Aktivitetene som hører til kreftene ---------- */
 const upd = (id, fn) => commit(s => { const it = s.arena.find(a => a.id === id); if (it?.status === 'active') fn(s, it) })
-// Hver person krysser av for seg selv. Alt med drikke kan byttes.
+// Hver person krysser av for seg selv.
 function Deal({ s, it }) {
   const live = it.status === 'active', l = it.data.list || []
-  return <><ul className="deal-list">{l.map(e => <li key={e.id} className={e.done ? 'ok' : ''} style={{ '--c': hero(s, e.id).color }}><div><Tag s={s} id={e.id} /><b>{e.t}</b></div>{e.done ? <em>Gjort</em> : live && (allowed(s, [e.id]) ? <span className="acts"><button onClick={() => upd(it.id, (s, it) => G.tick(s, it, e.id, true))}>Bytt</button><button className="go" onClick={() => upd(it.id, (s, it) => G.tick(s, it, e.id))}>Utført</button></span> : <em className="wait">Venter</em>)}</li>)}</ul>
-    {live && l.some(e => e.drink) && <p className="hint">Velg drikke selv. Vann og brus teller like mye, og bytte er alltid lov.</p>}</>
+  return <><ul className="deal-list">{l.map(e => <li key={e.id} className={e.done ? 'ok' : ''} style={{ '--c': hero(s, e.id).color }}><div><Tag s={s} id={e.id} /><b>{e.t}</b></div>{e.done ? <em>Gjort</em> : live && (allowed(s, [e.id]) ? <span className="acts">{!e.drink && <button onClick={() => upd(it.id, (s, it) => G.tick(s, it, e.id, true))}>Bytt</button>}<button className="go" onClick={() => upd(it.id, (s, it) => G.tick(s, it, e.id))}>Utført</button></span> : <em className="wait">Venter</em>)}</li>)}</ul></>
 }
 function Sing({ s, it }) {
   const live = it.status === 'active', [t, who, id] = it.data.song || [], me = myHero(s)
@@ -65,8 +65,8 @@ function Sing({ s, it }) {
     {live && <Lyrics s={s} it={it} />}{live && <><a className="btn spotlink" href={`https://open.spotify.com/track/${id}`} target="_blank" rel="noreferrer">Åpne i Spotify</a><div className="row2"><Btn onClick={() => upd(it.id, G.newDuet)}>Ny sang</Btn><Btn kind="gold" onClick={() => upd(it.id, (s, it) => G.settle(s, it, `${G.names(s, it.players)} sang «${it.data.song[0]}».`))}>Vi sang den</Btn></div></>}</>
 }
 function TwoGlasses({ s, it }) {
-  const d = it.data, p = it.players[0], me = myHero(s), boss = me ? me === it.by : false, [peek, setPeek] = useState(false), done = d.pick != null, hard = d.free ? 'alkoholfri shot' : 'vodka'
-  return <><div className="glasses">{[0, 1].map(g => <div key={g} className={done && d.pick === g ? 'chosen' : ''}><Glass on={done} hot={done && d.vodka === g} /><b>{done ? (d.vodka === g ? (d.free ? 'Alkoholfri shot' : 'Vodka') : 'Vann') : g ? 'Høyre' : 'Venstre'}</b></div>)}</div>
+  const d = it.data, p = it.players[0], me = myHero(s), boss = me ? me === it.by : false, [peek, setPeek] = useState(false), done = d.pick != null, hard = 'vodka'
+  return <><div className="glasses">{[0, 1].map(g => <div key={g} className={done && d.pick === g ? 'chosen' : ''}><Glass on={done} hot={done && d.vodka === g} /><b>{done ? (d.vodka === g ? 'Vodka' : 'Vann') : g ? 'Høyre' : 'Venstre'}</b></div>)}</div>
     {done ? <><p className="turn">{d.text}</p><Deal s={s} it={it} /></> : <>
       {(boss || (!me && !s.claims[it.by])) && <div className="secret"><p>Bare for <Tag s={s} id={it.by} /></p>{peek ? <><b>{d.vodka ? 'Høyre' : 'Venstre'}: {hard}. {d.vodka ? 'Venstre' : 'Høyre'}: vann.</b><button onClick={() => setPeek(false)}>Skjul</button></> : <button onClick={() => setPeek(true)}>Se hva som skal i glassene</button>}</div>}
       {me && !boss && me !== p && <p className="hint"><Tag s={s} id={it.by} /> fyller glassene i skjul.</p>}

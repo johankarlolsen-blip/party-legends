@@ -2,9 +2,9 @@
 import { pick, shuffle, others } from './game.js'
 export const GEAR = {
   rps: 'Still dere ansikt til ansikt, med publikum rundt.', highcard: 'Samle alle rundt mobilen.', highdice: 'Rydd litt plass på bordet, og lag trommevirvel.',
-  redblack: 'La hele bordet rope fargen de tror på.', higherlower: 'La publikum rope «høyere» eller «lavere».', bluff: 'To like shotglass: ett med vann og ett med noe annet som er klart.',
-  poker: 'To stoler rett overfor hverandre. Publikum stiller seg bak.', cardrace: 'Legg mobilen flatt mellom dere.', chug: 'Et lite glass brus, vann eller saft til hver.',
-  roulette: 'Ett shotglass, og et alkoholfritt alternativ ved siden av.', cheers: 'Sørg for at alle har noe i glasset. Vann er helt fint.', song: 'Finn en høyttaler og en ting som kan være mikrofon.', mini: 'Gi personen litt gulvplass.',
+  redblack: 'La hele bordet rope fargen de tror på.', higherlower: 'La publikum rope «høyere» eller «lavere».', bluff: 'To like shotglass: ett med vann og ett med vodka.',
+  poker: 'To stoler rett overfor hverandre. Publikum stiller seg bak.', cardrace: 'Legg mobilen flatt mellom dere.', chug: 'Et fullt glass øl eller cider til hver.',
+  roulette: 'Ett fullt shotglass midt på bordet.', cheers: 'Sørg for at alle har fylt glasset.', song: 'Finn en høyttaler og en ting som kan være mikrofon.', mini: 'Gi personen litt gulvplass.',
 }
 const QUESTIONS = [
   'Hva er det beste som har skjedd deg i år?', 'Hvem her ville du hatt med på en øde øy?', 'Hvilken julesang kan du ikke fordra?', 'Hva er ditt skjulte talent?', 'Hva er den verste gaven du har fått?',

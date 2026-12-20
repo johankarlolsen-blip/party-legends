@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figurverkstedet</title>
+<style>
+  body{margin:0;background:radial-gradient(ellipse at 50% 0,#2a1c48,#07060d 70%);color:#f3e7c9;font:16px/1.4 system-ui,sans-serif;min-height:100vh}
+  h1{margin:0;padding:28px 32px 6px;font:italic 900 40px/1 Impact,sans-serif;letter-spacing:.02em;color:#f6c75a;text-shadow:0 2px 0 #7a4a10,0 6px 18px #000}
+  p.sub{margin:0 32px 22px;color:#bfb3d6}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;padding:0 32px 40px}
+  .slot{position:relative;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(180deg,#16122a,#0a0814);box-shadow:inset 0 0 0 1px #f6c75a33,0 20px 40px -20px #000;overflow:hidden}
+  .slot canvas{position:absolute;inset:0;width:100%;height:100%}
+  .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.18;filter:grayscale(1)}
+  .slot b{position:absolute;left:14px;bottom:12px;font:italic 900 24px/1 Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000}
+  .slot i{position:absolute;right:12px;top:12px;font-style:normal;font-size:13px;padding:4px 9px;border-radius:99px;background:#000a;color:#bfb3d6}
+  .slot.busy i{color:#f6c75a;box-shadow:0 0 0 1px #f6c75a}
+  .slot.busy:after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#f6c75a22 50%,transparent 70%);background-size:250% 100%;animation:sweep 1.6s linear infinite}
+  .slot.done i{color:#6ef09a}
+  .slot.done img{display:none}
+  .slot.fail i{color:#ff6b74}
+  @keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+  @media (prefers-reduced-motion:reduce){.slot.busy:after{animation:none}}
+</style>
+</head>
+<body>
+<h1>Figurverkstedet</h1>
+<p class="sub">Heltene lages i 3D på skjermkortet. Hver figur dukker opp her når den er ferdig.</p>
+<div class="grid" id="grid"></div>
+<script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+
+const HEROES = [['ki', 'KI-Master'], ['plan', 'Planmaster'], ['ign', 'Ignition'], ['chaos', 'Chaos King'], ['wild', 'Wild Card'], ['esc', 'Escapist'], ['rev', 'Revenant']]
+const LABEL = { wait: 'Venter', busy: 'Lages …', clean: 'Blender …', done: 'Ferdig', fail: 'Feilet' }
+const grid = document.getElementById('grid'), slots = {}
+for (const [id, name] of HEROES) {
+  const el = document.createElement('div'); el.className = 'slot'
+  el.innerHTML = `<img src="/heroes/${id}.jpg" alt=""><i>Venter</i><b>${name}</b>`
+  grid.append(el); slots[id] = { el, ver: null }
+}
+const draco = new DRACOLoader().setDecoderPath('/node_modules/three/examples/jsm/libs/draco/gltf/')
+const loader = new GLTFLoader().setDRACOLoader(draco)
+
+function show(id, ver) {
+  const s = slots[id]; s.stage?.dispose()
+  const canvas = document.createElement('canvas'); s.el.querySelector('canvas')?.remove(); s.el.prepend(canvas)
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+  r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace
+  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(r)
+  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture
+  const key = new THREE.DirectionalLight(0xffd9a0, 2.4); key.position.set(2, 3, 2); scene.add(key)
+  const rim = new THREE.DirectionalLight(0x8fa8ff, 1.6); rim.position.set(-2, 1.5, -2); scene.add(rim)
+  const cam = new THREE.PerspectiveCamera(32, 3 / 4, .1, 20); cam.position.set(0, .75, 3.1); cam.lookAt(0, .58, 0)
+  const pivot = new THREE.Group(); scene.add(pivot)
+  let dead = false, t0 = performance.now()
+  // Skaler alt til samme høyde, så byster og hele figurer får plass likt
+  loader.load(`/figures/${id}.glb?v=${ver}`, g => {
+    const box = new THREE.Box3().setFromObject(g.scene), size = box.getSize(new THREE.Vector3()), k = 1.25 / size.y
+    g.scene.scale.setScalar(k); g.scene.position.set(-(box.min.x + size.x / 2) * k, -box.min.y * k, -(box.min.z + size.z / 2) * k)
+    pivot.add(g.scene)
+  })
+  const size = () => { const w = s.el.clientWidth, h = s.el.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
+  size(); addEventListener('resize', size)
+  const tick = now => { if (dead) return; const t = (now - t0) / 1000; pivot.rotation.y = t * .5; pivot.position.y = Math.min(0, -1 + t * 2); r.render(scene, cam); requestAnimationFrame(tick) }
+  requestAnimationFrame(tick)
+  s.stage = { dispose() { dead = true; removeEventListener('resize', size); r.dispose() } }
+}
+
+async function poll() {
+  try {
+    const st = await (await fetch('/figures/status.json?t=' + Date.now())).json()
+    for (const [id] of HEROES) {
+      const v = st[id] || { state: 'wait' }, s = slots[id]
+      s.el.className = 'slot ' + (v.state === 'clean' ? 'busy' : v.state)
+      s.el.querySelector('i').textContent = LABEL[v.state] || v.state
+      if (v.state === 'done' && v.ver !== s.ver) { s.ver = v.ver; show(id, v.ver) }
+    }
+  } catch { /* status.json finnes ikke ennå */ }
+  setTimeout(poll, 1500)
+}
+poll()
+</script>
+</body>
+</html>

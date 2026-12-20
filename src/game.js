@@ -22,7 +22,7 @@ export const ACTS = [
   { id: 'bluff', name: 'Vann/vodka-bløff', desc: 'Avslør hva motstanderen smakte', min: 2, max: 2 },
   { id: 'poker', name: 'Poker Face', desc: 'Første som ler, taper', min: 2, max: 2 },
   { id: 'cardrace', name: 'Kortsnukonkurranse', desc: 'Første som snur fem kort', min: 2, max: 2 },
-  { id: 'chug', name: 'Chug Challenge', desc: 'Frivillig, og bare alkoholfritt', min: 2, max: 7 },
+  { id: 'chug', name: 'Chug Challenge', desc: 'Hvem tømmer glasset raskest?', min: 2, max: 7 },
   { id: 'roulette', name: 'Shot Roulette', desc: 'Høyeste kort får tilbud om en valgfri shot', min: 2, max: 7 },
   { id: 'cheers', name: 'Felles skål', desc: 'Skål med det dere har i glasset', min: 2, max: 7 },
   { id: 'song', name: 'Allsang', desc: 'Trekk en sang og syng sammen', min: 2, max: 7 },

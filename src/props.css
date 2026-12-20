@@ -103,3 +103,18 @@
 .penalty li span .glass{width:30px;height:42px;filter:drop-shadow(0 4px 4px #000a)}
 .penalty.paid{box-shadow:inset 0 0 0 2px #35e06f,inset 0 0 0 5px #062a18,0 0 40px -10px #35e06f,0 24px 40px -20px #000}
 .penalty.paid li{background:linear-gradient(90deg,#0c2a18,#04140b);box-shadow:inset 3px 0 0 #35e06f}
+/* Rekka med svakheter på kraftsiden */
+.wlist{list-style:none;counter-reset:w;margin:14px 0;padding:0;display:grid;gap:6px}
+.wlist li{counter-increment:w;display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;padding:9px 12px;border-radius:4px;background:linear-gradient(90deg,#ffffff0d,#ffffff05);box-shadow:inset 0 1px 0 #ffffff12}
+.wlist li:before{content:counter(w);font:800 15px/1 var(--head);color:#ffffff60;text-align:center}
+.wlist li b{font-weight:600;font-size:15px;line-height:1.25}
+.wlist li em{font-style:normal;font-size:12px;font-weight:700;text-transform:none}
+.wlist li.used{opacity:.45}.wlist li.used b{text-decoration:line-through}
+.wlist li.next{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,transparent),#ffffff08);box-shadow:inset 3px 0 0 var(--c),inset 0 1px 0 #ffffff18}
+.wlist li.next:before{color:var(--c)}.wlist li.next em{color:var(--c)}
+/* Heltekortene: rammen ligger som et eget lag over bildet, også i det skrå hjørnet */
+.hcard{position:relative;--frame:#ffffff24}
+.hcard.up{--frame:var(--c);box-shadow:inset 0 1px 0 #fff8,0 0 40px -8px var(--c),0 2px 3px #000,0 34px 60px -24px #000}
+.hcard:after{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;border:2px solid var(--frame);clip-path:inherit;
+  background:linear-gradient(135deg,transparent calc(50% - 2px),var(--frame) 0 50%,transparent 0) right bottom/16px 16px no-repeat border-box}
+.hcard.hit:after{--frame:#ff3946}

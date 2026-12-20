@@ -82,14 +82,12 @@ function HigherLower({ s, it }) {
 
 /* ---------- Vann/vodka-bløff ---------- */
 function Bluff({ s, it }) {
-  const d = it.data, [g, t] = it.players, live = it.status === 'active', B = d.alc ? 'Vodka' : 'Den andre drikken'
+  const d = it.data, [g, t] = it.players, live = it.status === 'active', B = 'Vodka'
   const set = o => upd(it.id, it => Object.assign(it.data, o))
   const guess = x => upd(it.id, (it, s) => { it.data.guess = x; const ok = x === it.data.drank; finish(s, it, { winner: ok ? g : t, loser: ok ? t : g, text: ok ? `${nm(s, g)} avslørte bløffen til ${nm(s, t)}.` : `${nm(s, t)} lurte ${nm(s, g)}.` }) })
   return <>
     <div className="glasses"><div><Glass on={!live && d.drank === 'a'} /><b>Vann</b></div><div><Glass hot on={!live && d.drank === 'b'} /><b>{B}</b></div></div>
     {live && !d.drank && <>
-      <div className="seg"><button className={!d.alc ? 'on' : ''} onClick={() => set({ alc: false })}>Alkoholfritt</button><button className={d.alc ? 'on' : ''} onClick={() => set({ alc: true })}>Med vodka</button></div>
-      <p className="hint">{d.alc ? 'Bare for den som selv ønsker det, og aldri for den som skal kjøre.' : 'Bruk for eksempel vann og tonic, eller vann og klar brus.'}</p>
       <Turn s={s} id={t}>. Smak på ett av glassene, og trykk i skjul på det du tok.</Turn>
       {can(s, t) && <div className="row2"><Btn onClick={() => set({ drank: 'a' })}>Vann</Btn><Btn onClick={() => set({ drank: 'b' })}>{B}</Btn></div>}</>}
     {live && d.drank && <><Turn s={s} id={g}>. Still spørsmål, les ansiktet og avgjør. Hva smakte {nm(s, t)}?</Turn>{can(s, g) && <div className="row2"><Btn kind="gold" onClick={() => guess('a')}>Vann</Btn><Btn kind="gold" onClick={() => guess('b')}>{B}</Btn></div>}</>}
@@ -107,8 +105,8 @@ function Poker({ s, it }) {
 }
 function Chug({ s, it }) {
   const d = it.data, live = it.status === 'active', n = useTick(live && !!d.t0), done = d.done || {}, wait = d.t0 ? d.t0 - n : 0
-  const stopp = p => upd(it.id, (it, s) => { const d = it.data; (d.done ||= {})[p] = Date.now() - d.t0; if (Object.keys(d.done).length === it.players.length) { const w = [...it.players].sort((a, b) => d.done[a] - d.done[b])[0]; finish(s, it, { winner: w, text: `${nm(s, w)} tømte glasset på ${sec(d.done[w])} sekunder, helt alkoholfritt.` }) } })
-  return <><div className="noalc">0,0 %</div><p className="hint">Bare brus, vann eller saft, og bare et lite glass. Ta det i ditt eget tempo, og stopp når du vil.</p>
+  const stopp = p => upd(it.id, (it, s) => { const d = it.data; (d.done ||= {})[p] = Date.now() - d.t0; if (Object.keys(d.done).length === it.players.length) { const w = [...it.players].sort((a, b) => d.done[a] - d.done[b])[0]; finish(s, it, { winner: w, text: `${nm(s, w)} tømte glasset på ${sec(d.done[w])} sekunder.` }) } })
+  return <><Glass on /><p className="hint">Fullt glass. Stopp klokka når glasset er tomt.</p>
     <div className="timer">{!d.t0 ? '0,0' : wait > 0 ? Math.ceil(wait / 1000) : live ? sec(n - d.t0) : sec(Math.max(...Object.values(done)))}</div>
     {live && !d.t0 && <Btn kind="gold" onClick={() => upd(it.id, it => { it.data.t0 = Date.now() + 3000 })}>Tell ned fra 3</Btn>}
     {d.t0 && <Seats s={s} it={it}>{p => done[p] != null ? <strong className="time">{sec(done[p])} s</strong> : <Btn disabled={wait > 0 || !can(s, p)} onClick={() => stopp(p)}>Ferdig</Btn>}</Seats>}</>
@@ -133,8 +131,8 @@ function Roulette({ s, it }) {
   const spin = () => upd(it.id, (it, s) => { let c, top; do { c = draw(s, it.players.length); const m = Math.max(...c.map(x => x.r)); top = c.filter(x => x.r === m) } while (top.length > 1); it.data = { cards: c, who: it.players[c.indexOf(top[0])] } })
   const end = x => upd(it.id, (it, s) => finish(s, it, { winner: it.data.who, text: `${nm(s, it.data.who)} ${x}.` }))
   return <><div className="wheel">{it.players.map((p, i) => { const a = i / it.players.length * 2 * Math.PI - Math.PI / 2; return <div key={p} className={'spoke' + (d.who === p ? ' hit' : '')} style={{ left: 50 + 37 * Math.cos(a) + '%', top: 50 + 37 * Math.sin(a) + '%' }}><Card small card={d.cards?.[i]} up={!!d.cards} delay={i * 220} /><Tag s={s} id={p} /></div> })}<Glass on={!!d.who} hot /></div>
-    {live && !d.who && <><p className="hint">Høyeste kort får tilbudet. Drikken er valgfri, og takk nei er alltid greit.</p><Btn kind="gold" onClick={spin}>Del ut kort</Btn></>}
-    {live && d.who && <div className="after"><p className="turn"><Tag s={s} id={d.who} /> får tilbudet. Hva blir det?</p>{can(s, d.who) && <div className="row3"><Btn onClick={() => end('valgte en alkoholfri shot')}>Alkoholfri</Btn><Btn onClick={() => end('takket ja til en shot')}>Shot</Btn><Btn onClick={() => end('takket nei, helt greit')}>Takk, nei</Btn></div>}</div>}</>
+    {live && !d.who && <><p className="hint">Høyeste kort tar shoten.</p><Btn kind="gold" onClick={spin}>Del ut kort</Btn></>}
+    {live && d.who && <div className="after"><p className="turn"><Tag s={s} id={d.who} /> tar shoten.</p>{can(s, d.who) && <Btn kind="gold" onClick={() => end('tok shoten')}>Shoten er tatt</Btn>}</div>}</>
 }
 
 /* ---------- Skål, allsang, miniutfordring ---------- */

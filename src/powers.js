@@ -15,7 +15,7 @@ export const HEROES = [
 ].map(h => ({ ...h, gen: 2, step: 0 }))
 // Andrevalg for to av heltene. Deler ladetid med hovedkraften.
 export const EXTRA = {
-  plan: { name: 'Chug Challenge', desc: 'Velg to som utfordres til chug, uten alkohol.' },
+  plan: { name: 'Chug Challenge', desc: 'Velg to som utfordres til chug.' },
   rev: { name: 'Frikort', desc: 'Slipp unna en utfordring. Er du ikke med i noen nå, gjelder det den neste.' },
 }
 export const SPECIAL = [
@@ -43,10 +43,12 @@ const lasts = t => /^(Får ikke|Gå med|Ha |Har |Må ha|Må gå|Kan ikke)/i.test
 const list = h => h.weakness.split(/\s*→\s*/).filter(Boolean)
 export const nextWeak = h => list(h)[(h.step || 0) % (list(h).length || 1)] || ''
 export const weakNr = h => { const n = list(h).length; return n > 1 ? `Nr. ${(h.step || 0) % n + 1} av ${n}` : '' }
+// Hele rekka med svakheter: brukt, neste og senere. Etter siste starter rekka på nytt.
+export const weakList = h => { const l = list(h), n = l.length, at = (h.step || 0) % (n || 1); return l.map((t, i) => ({ t, state: i < at ? 'used' : i === at ? 'next' : 'later' })) }
 export const explain = t => lasts(t) ? 'Gjelder til tiden er ute.' : ''
 export function addWeak(s, heroId, text, now) {
   const task = !lasts(text), w = { id: uid(), heroId, text, task, vipps: /vipps/i.test(text), until: now + (task ? 1440 : s.settings.weakness) * MIN }
-  if (/\ben shot\b/i.test(text)) { const q = takeShot(s, heroId, 1, now); w.shot = q.shot; if (!q.shot) w.text = text.replace(/\ben shot\b/i, 'en alkoholfri shot') }
+  if (/\ben shot\b/i.test(text)) { const q = takeShot(s, heroId, 1, now); w.shot = q.shot }
   s.weak = activeWeak(s, now); s.weak.push(w); return w
 }
 export const randomWeak = s => pick(s.heroes.flatMap(list).filter(lasts).concat(['Ha på grillvotter', 'Gå med sideskille']))
@@ -55,14 +57,13 @@ const mini = s => pick(s.minis.length ? s.minis : MINIS)
 export const swapWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; if (w.shot) delete s.lastShot[w.heroId]; Object.assign(w, { text: mini(s), shot: false, vipps: false }); log(s, `${nm(s, w.heroId)} byttet svakhet.`, w.heroId) }
 
 /* ---------- Shots ---------- */
-// Høyst én shot med alkohol per person i timen. Resten er alkoholfrie.
+// Drikkelek: alle shots er med alkohol.
 const WORD = ['', 'Én', 'To', 'Tre']
-export const capped = (s, id, now = Date.now()) => now - (s.lastShot[id] || 0) < SHOT_PAUSE * MIN
+export const capped = () => false
 export function takeShot(s, id, n = 1, now = Date.now(), free = false) {
   if (!s.kinds.shot) return { id, t: mini(s), shot: false, drink: false }
-  const a = free || capped(s, id, now) ? 0 : 1, b = n - a; if (a) s.lastShot[id] = now
-  const z = b ? `${WORD[b]} ${b > 1 ? 'alkoholfrie shots' : 'alkoholfri shot'}` : ''
-  return { id, t: a ? 'Én shot' + (z && ' og ' + z.toLowerCase()) : z, shot: !!a, drink: true }
+  s.lastShot[id] = now
+  return { id, t: n > 1 ? `${WORD[n] || n} shots` : 'Én shot', shot: true, drink: true }
 }
 export function settle(s, it, text) { it.players.forEach(p => { s.count[p] = (s.count[p] || 0) + 1 }); it.status = 'done'; it.result = { text }; log(s, text, it.by) }
 export function tick(s, it, id, swap) {
@@ -72,7 +73,7 @@ export function tick(s, it, id, swap) {
 }
 export function chooseGlass(s, it, g) {
   const d = it.data; if (d.pick != null) return
-  const hit = g === d.vodka, p = it.players[0]; d.pick = g; d.list = [takeShot(s, hit ? p : it.by, 1, Date.now(), d.free)]
+  const hit = g === d.vodka, p = it.players[0]; d.pick = g; d.list = [takeShot(s, hit ? p : it.by, 1)]
   d.text = hit ? `${nm(s, p)} valgte shoten!` : `${nm(s, p)} valgte vann. ${nm(s, it.by)} må ta shoten selv.`; log(s, d.text, it.by)
 }
 export const rollLuck = (s, it) => { it.data.die ||= 1 + rnd(6) }
@@ -110,7 +111,7 @@ export function activate(s, id, o = {}, now = Date.now()) {
       else { const sub = stand(s, it); it.players = it.players.map(p => p === id ? sub : p); r.text += ` ${nm(s, sub)} tar over.` }
       replay(s, it)
     } else { it = null; s.pass[id] = true; r.text = `${nm(s, id)} slipper neste utfordring.` }
-  } else if (chug) { begin('chug', t); r.text = `${names(s, it.players)} utfordres til chug, helt uten alkohol.` }
+  } else if (chug) { begin('chug', t); r.text = `${names(s, it.players)} utfordres til chug.` }
   else if (it && role === 'plan') {
     if (o.mode === 'swap') { it.players = it.players.map(p => p === o.out ? o.in : p); replay(s, it); r.text = `${nm(s, o.in)} tar over for ${nm(s, o.out)}.` }
     else if (o.mode === 'change') { const type = o.type || randomAct(s, it.type); changeType(s, it, type); r.text = `Aktiviteten endres til ${actName(s, type)}.` }
@@ -121,7 +122,7 @@ export function activate(s, id, o = {}, now = Date.now()) {
     begin('deal', everyone); it.data.list = it.players.map(p => takeShot(s, p, 1, now)); r.text = 'Alle de andre får en shot.'
     const free = s.weak.filter(w => w.heroId === id && w.vipps); if (free.length) { s.weak = s.weak.filter(w => !free.includes(w)); r.text += ' Tidligere Vipps-krav er slettet.' }
   } else if (role === 'ign') { r.dice = 1 + rnd(6); begin('sing', shuffle(everyone).slice(0, r.dice)); newDuet(s, it); r.text = `${names(s, it.players)} må synge «${it.data.song[0]}»${it.players.length > 1 ? ' sammen' : ''}.` }
-  else if (role === 'chaos') { begin('glass', t); it.data.vodka = rnd(2); it.data.free = capped(s, it.players[0], now) || capped(s, id, now); r.text = `${nm(s, it.players[0])} må velge et glass.` }
+  else if (role === 'chaos') { begin('glass', t); it.data.vodka = rnd(2); r.text = `${nm(s, it.players[0])} må velge et glass.` }
   else if (role === 'wild') { begin('luck', t); r.text = `${nm(s, it.players[0])} må kaste terningen og trekke et kort.` }
   // Var den som aktiverte med fra før, tar noen andre plassen
   if (old) old.banned.push(id)

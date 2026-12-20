@@ -20,8 +20,7 @@ export function Penalty({ s, it }) {
   const upd = fn => commit(d => fn(d, d.arena.find(a => a.id === it.id))), drink = p.parts.some(x => ['sips', 'shot', 'chug'].includes(x.k))
   return <div className={'penalty ' + p.state}><h3>{p.who.map((w, i) => <span key={w}>{i > 0 && ' og '}<Tag s={s} id={w} /></span>)}</h3>
     <ul>{p.parts.map((x, i) => <li key={i + x.t} style={{ animationDelay: .25 + i * .25 + 's' }}><span>{['sips', 'shot', 'chug'].includes(x.k) ? <Glass on hot={x.k !== 'chug'} /> : ICONS[x.k]}</span><b>{x.t}</b></li>)}</ul>
-    {p.state === 'open' && !allowed(s, p.who) ? <p className="hint">Venter på at {names(s, p.who)} gjør opp for seg.</p> : p.state === 'open' ? <><div className="row2"><Btn onClick={() => upd((d, a) => { swapPenalty(d, a); log(d, `${names(d, p.who)} byttet straff.`, p.who[0]) })}>{drink ? 'Bytt til uten drikke' : 'Bytt straff'}</Btn><Btn kind="gold" onClick={() => upd((d, a) => { a.result.penalty.state = 'paid'; log(d, `${names(d, p.who)} gjorde opp for seg.`, p.who[0]) })}>Utført</Btn></div>
-      {drink && <p className="hint">Velg drikke selv. Alkoholfritt teller like mye, og bytte er alltid lov.</p>}</> : <p className="paid">Gjort opp</p>}</div>
+    {p.state === 'open' && !allowed(s, p.who) ? <p className="hint">Venter på at {names(s, p.who)} gjør opp for seg.</p> : p.state === 'open' ? <><div className={drink ? '' : 'row2'}>{!drink && <Btn onClick={() => upd((d, a) => { swapPenalty(d, a); log(d, `${names(d, p.who)} byttet straff.`, p.who[0]) })}>Bytt straff</Btn>}<Btn kind={drink ? 'gold wide' : 'gold'} onClick={() => upd((d, a) => { a.result.penalty.state = 'paid'; log(d, `${names(d, p.who)} gjorde opp for seg.`, p.who[0]) })}>Utført</Btn></div></> : <p className="paid">Gjort opp</p>}</div>
 }
 export function Helpers({ s, it, now, blocked, go }) {
   const me = myHero(s)

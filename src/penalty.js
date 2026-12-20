@@ -2,7 +2,7 @@
 import { pick, shuffle, nm, names, others, MINIS, MIN, isDuel } from './game.js'
 export const MAX = 5
 export const LEVELS = ['', 'Noen slurker', 'Duett eller tjeneste', 'Shot eller chug', 'Dobbel straff', 'Legendary']
-export const KINDS = [['sips', 'Slurker'], ['shot', 'Shot'], ['chug', 'Chug (alkoholfri)'], ['duet', 'Duett'], ['favor', 'Tjeneste'], ['mini', 'Miniutfordring']]
+export const KINDS = [['sips', 'Slurker'], ['shot', 'Shot'], ['chug', 'Chug'], ['duet', 'Duett'], ['favor', 'Tjeneste'], ['mini', 'Miniutfordring']]
 export const TWISTS = {
   ki: 'Miniutfordring i tillegg', plan: 'Potten øker', ign: 'Straffen deles med én til', chaos: 'To ekstra slurker',
   wild: 'Potten hopper ett eller to nivåer', esc: 'Duett i tillegg', rev: 'Låner en annens kraft',
@@ -29,8 +29,8 @@ const spare = (s, it, who) => { const l = others(s, [...who, ...it.banned, ...it
 function write(s, it, p, who) {
   const k = kind(p), n = +p.slice(-1)
   if (k === 'sips') return `${n} slurker`
-  if (k === 'shot') return n === 0 ? 'Én alkoholfri shot' : 'Én shot'
-  if (k === 'chug') return 'Chug et lite glass uten alkohol'
+  if (k === 'shot') return 'Én shot'
+  if (k === 'chug') return 'Chug et glass'
   if (k === 'duet') return `Duett med ${nm(s, pick(spare(s, it, who)))}: «${pick(DUETS)}»`
   return k === 'favor' ? pick(FAVORS) : pick(s.minis.length ? s.minis : MINIS)
 }
@@ -38,8 +38,8 @@ export function penalty(s, it, loser, winner, now = Date.now()) {
   const pays = it.stake ? loser || (winner && it.players.length === 2 && !['roulette', 'chug'].includes(it.type) ? it.players.find(p => p !== winner) : null) : winner || loser
   const first = pays || (it.level > 1 ? pick(it.players) : null); if (!first) return null
   const who = [first]; if (it.share) who.push(pick(it.players.filter(p => p !== first).concat(it.players.length < 2 ? spare(s, it, who) : [])))
-  const shotOk = who.every(p => now - (s.lastShot[p] || 0) >= SHOT_PAUSE * MIN), ok = p => s.kinds[kind(p)] && (kind(p) !== 'shot' || shotOk)
-  // Taperen av en duell får alltid en shot. Har vedkommende tatt en den siste timen, er den alkoholfri.
+  const shotOk = true, ok = p => s.kinds[kind(p)] && (kind(p) !== 'shot' || shotOk)
+  // Taperen av en duell får alltid en shot.
   let parts = it.prize === 'shot' || isDuel(it) ? [!s.kinds.shot ? 'duet' : shotOk ? 'shot' : 'shot0', ...(it.level > 3 ? ['duet'] : []), ...(it.level > 4 ? ['mini'] : [])] : pick(BASE[it.level].filter(l => l.every(ok)).concat()) || shuffle(BASE[it.level])[0].filter(ok)
   let sips = 0; const out = [], has = k => out.some(x => kind(x) === k)
   for (const p of [...parts, ...it.extra.filter(ok)]) {
@@ -54,7 +54,7 @@ export function penalty(s, it, loser, winner, now = Date.now()) {
   s.lastPenalty = out.map(p => p === 'shot0' ? 'shot' : p)
   return { who, level: it.level, parts: out.map(p => ({ k: kind(p), t: write(s, it, p, who) })), state: 'open' }
 }
-// Bytt til noe uten drikke
+// Bytt en straff uten drikke til en annen
 export function swapPenalty(s, it) {
   const p = it.result.penalty, k = pick(['duet', 'favor', 'mini'].filter(x => s.kinds[x])) || 'mini'
   if (p.parts.some(x => x.t === 'Én shot')) p.who.forEach(w => { delete s.lastShot[w] })
