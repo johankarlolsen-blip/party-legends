@@ -106,3 +106,26 @@ export function assembleSound(hits, title, len) {
   play(bus, t0, 'whoosh-out', len - 1, { gain: .5 })
   return () => { const n = ctx.currentTime; bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(bus.gain.value, n); bus.gain.linearRampToValueAtTime(0, n + .25) }
 }
+
+// Lydsporet til 3D-kampen: opplading (riser), sus når skuddet flyr, smell når det treffer, og et stort sammenstøt til slutt.
+export function fightSound({ a, b, c, fly, bolt, n, len }) {
+  if (!ready || !ctx) return
+  const t0 = ctx.currentTime + .03, bus = ctx.createGain(); bus.connect(out); busy = t0 + len
+  bus.gain.setValueAtTime(1, t0 + len - .8); bus.gain.linearRampToValueAtTime(0, t0 + len)
+  const shot = (at, pan, gain = 1) => {
+    play(bus, t0, 'whoosh-in', at + fly * .5, { gain: .5 * gain, pan, hit: true, rate: 1.2 })
+    play(bus, t0, 'impact', at + fly, { gain: .75 * gain, pan: -pan, hit: true })
+    play(bus, t0, 'sparks', at + fly + .05, { gain: .3 * gain, pan: -pan })
+  }
+  play(bus, t0, 'riser', a, { gain: .45, hit: true, rate: 1.3 })
+  if (bolt) play(bus, t0, 'lightning', a + .1, { gain: .45, pan: -.4 })
+  shot(a, -.5)
+  for (let i = 0; i < n; i++) shot(b + .12 * i, .5, i ? .6 : 1)
+  play(bus, t0, 'riser', c, { gain: .7, hit: true })
+  play(bus, t0, 'impact', c + fly, { gain: 1, hit: true })
+  play(bus, t0, 'metal-hit', c + fly, { gain: .6, hit: true })
+  play(bus, t0, 'title-hit', c + fly + .05, { gain: .8, hit: true })
+  play(bus, t0, 'lightning', c + fly + .1, { gain: .5, hit: true })
+  for (let at = c + fly + .5; at < len - 1; at += .5 + Math.random() * .5) play(bus, t0, 'crackle', at, { gain: .18, pan: Math.random() * 1.4 - .7 })
+  return () => { const m = ctx.currentTime; bus.gain.cancelScheduledValues(m); bus.gain.setValueAtTime(bus.gain.value, m); bus.gain.linearRampToValueAtTime(0, m + .25) }
+}

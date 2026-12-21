@@ -14,6 +14,7 @@ import { Power, Weak, PVIEWS } from './power.jsx'
 import Back from './back.jsx'
 import Stage from './stage.jsx'
 import Versus from './versus.jsx'
+import Fight3D from './fight3d.jsx'
 import VS3D from './vs3d.jsx'
 import { armSound, useSoundReady, weakSound } from './sound.js'
 import Karaoke from './karaoke.jsx'
@@ -30,7 +31,7 @@ export default function App() {
   useEffect(() => { if (!guest && s.heroes[0].gen !== 2) commit(G.upgrade); else if (!guest && s.heroes.some(h => /grytehansker/.test(h.weakness))) commit(G.mittens) }, [guest, s.heroes[0].gen])
   const go = (page, o = {}) => { setNav({ page, ...o }); window.scrollTo(0, 0) }
   // Storskjermen: når en battle starter fra en mobil, vises battle-sliden og så arenaen
-  const seen = useRef(null), [vs, setVs] = useState(null)
+  const seen = useRef(null), [vs, setVs] = useState(null), [fight, setFight] = useState(null)
   // Storskjermen: lyd når en ny svakhet slår inn
   const sing = display ? G.activeItems(s).find(a => (a.type === 'sing' || a.type === 'song') && a.data?.song && a.go !== false) : null
   const seenWeak = useRef(null)
@@ -48,11 +49,11 @@ export default function App() {
   }, [s.arena])
   // Storskjermen styrer seg selv: arenaen når noe pågår, heltene ellers
   useEffect(() => {
-    if (!display || vs) return
+    if (!display || vs || fight) return
     const a = G.activeItems(s)[0]
     if (a && !(nav.page === 'arena' && nav.itemId === a.id)) go('arena', { itemId: a.id })
     else if (!a && (nav.page !== 'arena' ? nav.page !== 'home' : !s.arena.some(x => x.id === nav.itemId))) go('home')
-  }, [display, vs, s.arena, nav.page, nav.itemId])
+  }, [display, vs, fight, s.arena, nav.page, nav.itemId])
   const fire = (id, o) => { const r = commit(d => G.activate(d, id, o)); if (!r.ok) return r.text; setFx({ id, ...r }); go(r.itemId ? 'arena' : 'home', { itemId: r.itemId }); return '' }
   const P = { home: guest && !admin ? Mine : Home, board: Home, power: Power, arena: Arena, bank: Bank, deck: Deck, weak: Weak, more: More, feed: Feed, program: Program, settings: Settings, vote: Vote }[nav.page]
   const live = G.activeItems(s).length, tab = { power: 'home', bank: 'arena', feed: 'more', program: 'more', settings: 'more', vote: 'more' }[nav.page] || nav.page
@@ -64,8 +65,9 @@ export default function App() {
     {fx && <Blast s={s} fx={fx} close={() => setFx(null)} />}
     <Offline />
     <Defs /><div className="grade" aria-hidden="true" />{display && <QrScreen s={s} />}
-    {sing && <Karaoke s={s} it={sing} hidden={!!vs || (nav.page === 'arena' && nav.itemId !== sing.id)} />}
-    {vs && <Versus key={vs} s={s} id={vs} done={() => { setVs(null); go('arena', { itemId: vs }) }} />}
+    {sing && <Karaoke s={s} it={sing} hidden={!!vs || !!fight || (nav.page === 'arena' && nav.itemId !== sing.id)} />}
+    {vs && <Versus key={vs} s={s} id={vs} done={() => { const it = s.arena.find(a => a.id === vs); setVs(null); if (it && (it.power || it.players.length === 2)) setFight(vs); else go('arena', { itemId: vs }) }} />}
+    {fight && <Fight3D key={fight} s={s} id={fight} done={() => { setFight(null); go('arena', { itemId: fight }) }} />}
   </>
 }
 
