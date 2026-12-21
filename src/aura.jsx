@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 // Kraften lever rundt kortet når helten er klar, i samme stil som plakatene:
 // lyn for KI-Master, Ignition og Chaos King, klokkeringer for Planmaster, kort og terninger for Wild Card,
@@ -102,5 +103,6 @@ export default function Auras() {
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', size) }
   }, [])
-  return <canvas ref={ref} className="auras" aria-hidden="true" />
+  // Lerretet legges rett i <body>, utenfor zoomen på storskjermen, så effektene treffer kortene
+  return createPortal(<canvas ref={ref} className="auras" aria-hidden="true" />, document.body)
 }

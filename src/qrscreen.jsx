@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSpotify, findTrack, play, pause } from './spotify.js'
 import { useNet, commit } from './store.js'
 import { nm } from './game.js'
 import { Face } from './ui.jsx'
@@ -12,13 +13,25 @@ function Duel({ s }) {
   return [[a, 'l'], [b, 'r']].map(([h, k]) => <div key={k + n} className={'qrduel ' + k} style={{ '--c': h.color }} aria-hidden="true"><div className="qrcard"><Face h={h} /><b>{nm(s, h.id)}</b></div><i className="qrbolt" /><i className="qrhit" /></div>)
 }
 
+// Avengers-temaet på storskjermen mens folk skanner, når Spotify er koblet til. Stopper når QR-skjermen lukkes.
+function Theme() {
+  const sp = useSpotify()
+  useEffect(() => {
+    if (!sp.ready) return
+    let gone = false
+    findTrack('The Avengers Alan Silvestri').then(t => { if (t && !gone) return play(t.id) }).catch(() => {})
+    return () => { gone = true; pause() }
+  }, [sp.ready])
+  return null
+}
+
 // Fyller storskjermen til alle sju er inne, noen trykker på krysset, eller noen velger «Start uten dem» på mobilen
 export default function QrScreen({ s }) {
   const net = useNet(), n = s.heroes.filter(h => s.claims[h.id]).length, all = n === s.heroes.length, done = () => commit(d => { d.lobbyDone = true })
   useEffect(() => { if (all && !s.lobbyDone) done() }, [all, s.lobbyDone])
   if (s.lobbyDone || all) return null
   return <div className="qrscreen" role="dialog" aria-modal="true" aria-label="QR-kode for å bli med">
-    <button className="qrx" aria-label="Lukk QR-koden" onClick={done}>×</button><Duel s={s} />
+    <button className="qrx" aria-label="Lukk QR-koden" onClick={done}>×</button><Duel s={s} />{net.mode === 'host' && <Theme />}
     <div className="qrmid"><h1>Party Legends</h1><Qr text={`${location.origin}/?rom=${net.code}`} /><p>Skann med kameraet, og velg superhelten din.</p><p className="code">{net.code}</p>
       {!net.ok && <p className="warn">Får ikke kontakt med nettet. Prøver igjen.</p>}
       <p><b>{n} av {s.heroes.length}</b> er med{s.claims.admin ? ', pluss hovedstyrer' : ''}</p>

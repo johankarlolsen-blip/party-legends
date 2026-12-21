@@ -52,7 +52,7 @@ export function addWeak(s, heroId, text, now) {
   s.weak = activeWeak(s, now); s.weak.push(w); return w
 }
 export const randomWeak = s => pick(s.heroes.flatMap(list).filter(lasts).concat(['Ha på grillvotter', 'Gå med sideskille']))
-export const doneWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; s.weak = s.weak.filter(x => x !== w); log(s, `${nm(s, w.heroId)} er ferdig med svakheten sin.`, w.heroId) }
+export const doneWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; s.weak = s.weak.filter(x => x !== w) }
 const mini = s => pick(s.minis.length ? s.minis : MINIS)
 export const swapWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; if (w.shot) delete s.lastShot[w.heroId]; Object.assign(w, { text: mini(s), shot: false, vipps: false }); log(s, `${nm(s, w.heroId)} byttet svakhet.`, w.heroId) }
 
