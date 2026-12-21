@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNow, useNet, commit, replaceAll } from './store.js'
+import { useNow, useNet, commit, replaceAll, isAdmin } from './store.js'
 import * as G from './game.js'
 import { Face, Chip, Tag, Btn, Card, Deal, Die, clock, hhmm } from './ui.jsx'
 import { KINDS } from './penalty.js'
@@ -52,7 +52,7 @@ export function Weak({ s }) {
 }
 
 /* ---------- Mer ---------- */
-export const More = ({ s, go }) => { const guest = useNet().mode === 'guest'; return <><Head title="Mer" /><div className="menu">{[['feed', 'Battle Feed', `${s.feed.length} hendelser`], ['program', 'Program', '12:00 til 21:00'], ['vote', 'Avstemning', s.votes.open ? 'Resultatet er klart' : `${s.votes.n} av 7 har stemt`], ['settings', 'Innstillinger', 'Navn, bilder, krefter og tider']].filter(x => !guest || x[0] !== 'settings').map(([k, t, d]) => <button key={k} onClick={() => go(k)}><b>{t}</b><small>{d}</small></button>)}</div></> }
+export const More = ({ s, go }) => { const guest = useNet().mode === 'guest', boss = !guest || isAdmin(s); return <><Head title="Mer" /><div className="menu">{[['feed', 'Battle Feed', `${s.feed.length} hendelser`], ['program', 'Program', '12:00 til 21:00'], ['vote', 'Avstemning', s.votes.open ? 'Resultatet er klart' : `${s.votes.n} av 7 har stemt`], ['settings', 'Innstillinger', 'Navn, bilder, krefter og tider']].filter(x => !guest || x[0] !== 'settings').map(([k, t, d]) => <button key={k} onClick={() => go(k)}><b>{t}</b><small>{d}</small></button>)}</div>{boss && <Btn kind="wide" onClick={() => confirm('Nullstille spillet? Krefter, svakheter, arena, kort og poeng starter på nytt. Navn, bilder, program og hvem som spiller hvem beholdes.') && (commit(G.resetGame), go('home'))}>Nullstill spillet</Btn>}</> }
 export const Feed = ({ s, go }) => <><Head title="Battle Feed" back="more" go={go} />{!s.feed.length && <div className="empty"><p>Her samles alt som skjer gjennom kvelden. Aktiver en superkraft for å komme i gang.</p></div>}
   <ol className="feed">{s.feed.map(f => <li key={f.id} style={{ '--c': f.heroId ? hero(s, f.heroId).color : '#777' }}><time>{hhmm(f.t)}</time><p>{f.text}</p></li>)}</ol></>
 export function Program({ s, go }) {
