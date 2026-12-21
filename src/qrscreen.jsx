@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSpotify, findTrack, play, pause } from './spotify.js'
+import { useSpotify, play, pause } from './spotify.js'
 import { useNet, commit } from './store.js'
 import { nm } from './game.js'
 import { Face } from './ui.jsx'
@@ -18,9 +18,8 @@ function Theme() {
   const sp = useSpotify()
   useEffect(() => {
     if (!sp.ready) return
-    let gone = false
-    findTrack('The Avengers Alan Silvestri').then(t => { if (t && !gone) return play(t.id) }).catch(() => {})
-    return () => { gone = true; pause() }
+    play('2Zb6Cu5peVtG3UDifxEd1u').catch(() => {})   // Avengers-temaet, valgt av verten
+    return () => { pause() }
   }, [sp.ready])
   return null
 }
