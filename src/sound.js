@@ -87,3 +87,22 @@ function weakNow() {
   play(bus, t0, 'crackle', .1, { gain: .3, pan: -.3, rate: .7 })
   play(bus, t0, 'alarm', .12, { gain: .75 })
 }
+
+// Lydsporet til introen: sus når hver helt faller, smell når han lander, og et stort slag når tittelen kommer.
+export function assembleSound(hits, title, len) {
+  if (!ready || !ctx) return
+  const t0 = ctx.currentTime + .03, bus = ctx.createGain(); bus.connect(out); busy = t0 + len
+  play(bus, t0, 'riser', hits[0], { gain: .45, hit: true })
+  hits.forEach((at, i) => {
+    const pan = Math.sin(i * 2.4) * .6
+    play(bus, t0, 'whoosh-in', at - .1, { gain: .55, pan, hit: true })
+    play(bus, t0, 'impact', at, { gain: .9, pan, hit: true })
+    play(bus, t0, 'metal-hit', at, { gain: .4, pan, hit: true, rate: .9 + i * .03 })
+    play(bus, t0, 'sparks', at + .1, { gain: .25, pan })
+  })
+  play(bus, t0, 'riser', title, { gain: .6, hit: true })
+  play(bus, t0, 'title-hit', title, { gain: .9, hit: true })
+  play(bus, t0, 'lightning', title + .05, { gain: .4, hit: true })
+  play(bus, t0, 'whoosh-out', len - 1, { gain: .5 })
+  return () => { const n = ctx.currentTime; bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(bus.gain.value, n); bus.gain.linearRampToValueAtTime(0, n + .25) }
+}

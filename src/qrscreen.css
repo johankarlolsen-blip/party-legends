@@ -24,3 +24,4 @@ button.joincorner{border-top:0;border-right:0;border-bottom:0;color:inherit;font
 @media (min-width:900px){#root .display .arena{row-gap:0}#root .display .arena>*:not(.arenahead)+*{margin-top:14px}#root .display.p-arena .deal-list:has(li:nth-child(5)){grid-template-columns:1fr 1fr}}
 @media (min-width:1700px) and (min-height:950px){#root .display .arena{min-height:calc((100vh - 150px)/1.365)}}
 .vsflat{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 italic clamp(60px,11vw,200px)/1 var(--head);color:var(--gold);text-shadow:0 0 40px #fff8,0 6px 0 #000}.castvs3{position:relative}.castvs3 .vsflat{font-size:72px}
+.qrintro{border:0;background:none;color:var(--dim);font:600 14px/1 inherit;cursor:pointer;padding:6px 10px}.qrintro:hover,.qrintro:focus-visible{color:var(--gold)}
