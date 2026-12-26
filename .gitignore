@@ -4,3 +4,4 @@ dist
 .env*
 mixamo
 public/figures/*.png
+public/sfx/intro.mp3

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { nm } from './game.js'
-import { heroModel } from './hero3d.js'
-import { assembleSound } from './sound.js'
+import { heroModel, warmUp } from './hero3d.js'
+import { createFx, floor } from './fx3d.js'
+import { assembleSound, soundReady, useSoundReady } from './sound.js'
 import './assemble.css'
 
 // Intro før QR-koden: heltene slår ned fra himmelen én og én, i hver sin farge, og står til slutt i ring
@@ -9,10 +10,18 @@ import './assemble.css'
 const START = 1.6, GAP = 2.15, FALL = .45, R = 3.4
 // Landingen starter så lenge før nedslaget at foten treffer bakken akkurat da
 const LAND = .45
-export const introLength = n => START + GAP * (n - 1) + 1.4 + 9
+// Hver helt kommer inn på sin måte (bevegelsene ligger i figurfilene). hit: sekundet i bevegelsen der han treffer bakken,
+// speed: farten, end: når han går over i hvilestillingen, fade: hvor lang overgangen er, rise: kommer opp av bakken i stedet for ned fra himmelen
+const ENTRY = {
+  ki: { hit: .4, speed: .8, end: 1.1, fade: .9 }, plan: { hit: .6, fade: .55 }, ign: { hit: .8, speed: 1.05, fade: .4 }, chaos: { hit: .7, end: 1.7, fade: .55 },
+  wild: { hit: 1.65, fade: .4 }, esc: { hit: .1, speed: .8, fade: .5 }, rev: { hit: 1.55, speed: 1.3, end: 3.05, fade: .5, rise: true },
+}
+// Tittelen kommer på siste akkord i musikken
+const TITLE = .95
+export const introLength = n => START + GAP * (n - 1) + 1.4 + 6.5
 
 export default function Assemble({ s, onDone }) {
-  const ref = useRef(), [cur, setCur] = useState(-1), [title, setTitle] = useState(false), [out, setOut] = useState(false)
+  const ref = useRef(), [cur, setCur] = useState(-1), [title, setTitle] = useState(false), [out, setOut] = useState(false), sound = useSoundReady()
   const heroes = s.heroes
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onDone(); return }
@@ -33,81 +42,70 @@ export default function Assemble({ s, onDone }) {
       const key = new THREE.DirectionalLight('#fff0d8', 1.6); key.position.set(4, 9, 6); scene.add(key)
 
       // Bakken: mørk og blank, med en ring av gull som tennes når alle står
-      const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: '#0d0b14', roughness: .35, metalness: .7 }))
-      ground.rotation.x = -Math.PI / 2; scene.add(ground)
+      scene.add(floor(THREE))
       const ringMat = new THREE.MeshBasicMaterial({ color: '#f5b42a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
       const ring = new THREE.Mesh(new THREE.RingGeometry(R - .06, R + .06, 128), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = .01; scene.add(ring)
 
       // Glør som stiger hele tiden
-      const NE = 500, ep = new Float32Array(NE * 3), es = []
+      const NE = 260, es = []
       for (let i = 0; i < NE; i++) { es.push({ x: (Math.random() - .5) * 30, y: Math.random() * 12, z: (Math.random() - .5) * 30, v: .2 + Math.random() * .6 }) }
-      const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3))
-      scene.add(new THREE.Points(eg, new THREE.PointsMaterial({ color: '#ffb54a', size: .05, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })))
-
+      const fx = await createFx(THREE, { r, scene, cam }), gold = new THREE.Color('#ffb54a'), ep = new THREE.Vector3()
+      if (dead) { fx.dispose(); r.dispose(); pm.dispose(); return }
       const loader = new GLTFLoader(), tex = new THREE.TextureLoader()
       const slots = heroes.map((h, i) => {
         const a = i * Math.PI * 2 / heroes.length, dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a))
         const g = new THREE.Group(); g.position.copy(dir).multiplyScalar(R); g.rotation.y = a; g.visible = false; scene.add(g)
-        const col = new THREE.Color(h.color)
+        const col = fx.colour(h.id)
         // Lys i heltens farge bak og under, så silhuetten får en farget kant
-        const rim = new THREE.PointLight(col, 10, 6, 2); rim.position.set(0, 1.7, -1.2); g.add(rim)
-        const flash = new THREE.PointLight(col, 0, 9, 2); flash.position.set(0, .6, .8); g.add(flash)
-        // Lyssøylen han kommer ned i
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12, .3, 30, 24, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }))
-        beam.position.copy(g.position).setY(15); scene.add(beam)
-        const wave = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 64), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
-        wave.rotation.x = -Math.PI / 2; wave.position.copy(g.position).setY(.02); scene.add(wave)
-        // Gnister ved nedslaget
-        const NS = 60, sp = new Float32Array(NS * 3), sv = []
-        const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3))
-        const spm = new THREE.PointsMaterial({ color: col.clone().lerp(new THREE.Color('#ffffff'), .4), size: .09, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
-        scene.add(new THREE.Points(sg, spm))
-        const slot = { h, a, dir, g, beam, wave, flash, sp, sv, sg, spm, at: START + i * GAP, hit: false, m: null }
-        heroModel(THREE, h, { loader, tex, dead: () => dead }).then(m => { slot.m = m; g.add(m) })
+        // Lysene står i scenen fra start med styrke 0: endres antallet underveis, må alle materialene bygges på nytt, og det hakker
+        const rim = new THREE.PointLight(col, 0, 6, 2); rim.position.copy(dir).multiplyScalar(R - 1.2).setY(1.7); scene.add(rim)
+        // Godt foran og over: heltene lander på kne, og et lys nær hodet brenner ut ansiktet
+        const flash = new THREE.PointLight(col, 0, 9, 2); flash.position.copy(dir).multiplyScalar(R + 2.1).setY(2.3); scene.add(flash)
+        const slot = { h, a, dir, g, rim, flash, at: START + i * GAP, hit: false, m: null }
+        slot.load = heroModel(THREE, h, { loader, tex, dead: () => dead }).then(m => { slot.m = m; g.add(m); return m })
         return slot
       })
 
-      const size = () => { const w = cv.clientWidth || 1, h = cv.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
+      const size = () => { const w = cv.clientWidth || 1, h = cv.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fx.size(w, h) }
       size(); const ro = new ResizeObserver(size); ro.observe(cv)
 
+      stop = () => { ro.disconnect(); fx.dispose(); r.dispose(); pm.dispose() }
+      await warmUp(fx, scene, slots.map(x => x.load))
+      // Nettleseren slipper ikke ut lyd før noen har trykket, så introen venter på det og starter med lyd fra første sekund
+      await soundReady()
+      if (dead) return
       const last = slots[slots.length - 1].at + 1.4, END = introLength(slots.length)
-      const stopSound = assembleSound(slots.map(x => x.at), last + 1.6, END)
+      const stopSound = assembleSound(slots.map(x => x.h.id), slots.map(x => x.at), last + TITLE, END)
       const camPos = new THREE.Vector3(0, .5, 16), look = new THREE.Vector3(0, 1, 0), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3()
       let t0 = performance.now(), prev = t0, raf = 0, shake = 0, shown = -1, titled = false, ended = false
       const frame = now => {
         raf = requestAnimationFrame(frame)
-        const t = (now - t0) / 1000, dt = Math.min(.05, (now - prev) / 1000); prev = now
+        if (now - prev < 12) return   // Høyst ca. 80 bilder i sekundet, ellers fylles skjermkortet opp og det hakker
+        const t = (now - t0) / 1000, real = (now - prev) / 1000, dt = Math.min(.05, real); prev = now
         // Hvem er i fokus nå
         const i = slots.findIndex(x => t < x.at + GAP - .75)
         const fi = i < 0 ? -1 : i
         if (fi !== shown && fi >= 0 && t > slots[fi].at - .15) { shown = fi; setCur(fi) }
         if (t > last && shown !== -2) { shown = -2; setCur(-1) }
+        fx.begin(dt, t)
         for (const x of slots) {
           const k = t - x.at
-          // Søylen lyser opp rett før han kommer, og blekner etterpå
-          x.beam.material.opacity = k < -.8 ? 0 : k < 0 ? .3 * (k + .8) / .8 : Math.max(0, .3 - k * .6)
           if (k > -FALL) {
             x.g.visible = true
             const f = Math.min(1, (k + FALL) / FALL)
-            if (x.m && !x.landed && k > -LAND) { x.landed = true; x.m.userData.play('land', { next: 'idle', fade: .05, nextFade: .55, at: .1 }) }
-            x.g.position.y = k < 0 ? 14 * (1 - f * f) : 0
+            const e = ENTRY[x.h.id] || ENTRY.plan, sp = e.speed || 1, lead = Math.min(LAND, e.hit / sp)
+            // Først stillingen i lufta, så selve landingen, timet så den treffer bakken akkurat på nedslaget
+            if (x.m && !x.air) { x.air = true; x.m.userData.play('land', { fade: 0, speed: .0001, t: Math.max(0, e.hit - LAND * sp) }) }
+            if (x.m && !x.landed && k > -lead) { x.landed = true; x.m.userData.play('land', { next: 'idle', fade: 0, nextFade: e.fade, speed: sp, t: e.hit + k * sp, end: e.end }) }
+            x.g.position.y = k < 0 && !e.rise ? 14 * (1 - f * f) : 0
           }
-          x.m?.userData.update(dt)
+          x.m?.userData.update(real)
           if (x.m && !x.cheer && t > last + 1.2 + x.a * .08) { x.cheer = true; x.m.userData.play('cheer', { next: 'idle' }) }
-          if (k >= 0 && !x.hit) {
-            x.hit = true; shake = .35; x.flash.intensity = 22
-            for (let j = 0; j < x.sp.length / 3; j++) { const an = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; x.sv[j] = [Math.cos(an) * v, 2 + Math.random() * 4, Math.sin(an) * v]; x.sp.set([x.g.position.x, .1, x.g.position.z], j * 3) }
-          }
-          if (x.hit) {
-            x.flash.intensity *= Math.pow(.02, dt)
-            const w = Math.min(1, k / .9); x.wave.scale.setScalar(.3 + w * 5); x.wave.material.opacity = .9 * (1 - w)
-            x.spm.opacity = Math.max(0, 1 - k / 1.2)
-            for (let j = 0; j < x.sv.length; j++) { const v = x.sv[j]; v[1] -= 9.8 * dt; x.sp[j * 3] += v[0] * dt; x.sp[j * 3 + 1] = Math.max(.02, x.sp[j * 3 + 1] + v[1] * dt); x.sp[j * 3 + 2] += v[2] * dt }
-            x.sg.attributes.position.needsUpdate = true
-          }
+          if (k >= 0 && !x.hit) { x.hit = true; x.rim.intensity = 10; shake = .45; x.flash.intensity = 22; fx.land(x.h.id, x.g.position) }
+          if (x.hit) { x.flash.intensity = Math.max(4 + Math.random(), x.flash.intensity * Math.pow(.02, dt)); fx.aura(x.h.id, x.g.position, x.a, x.cheer && t < last + 3.4 ? 1.7 : 1) }
+          else if (k > -FALL) fx.fall(x.h.id, x.g.position, (k + FALL) / FALL)
         }
-        for (let j = 0; j < NE; j++) { const e = es[j]; e.y += e.v * dt; if (e.y > 12) e.y = 0; ep.set([e.x + Math.sin(t * .5 + j) * .3, e.y, e.z], j * 3) }
-        eg.attributes.position.needsUpdate = true
+        for (const e of es) { e.y += e.v * dt; if (e.y > 12) e.y = 0; fx.ember(ep.set(e.x + Math.sin(t * .5 + e.z) * .3, e.y, e.z), gold, .045, 1.6) }
         // Kameraet: lavt sveip inn, så foran hver helt når han lander, til slutt en runde rundt hele gjengen
         if (t < START - .6) { wantPos.set(0, .45, 14 - t * 2); wantLook.set(0, .8, 0) }
         else if (t < last) {
@@ -124,13 +122,13 @@ export default function Assemble({ s, onDone }) {
         shake = Math.max(0, shake - dt)
         cam.position.copy(camPos).add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0))
         cam.lookAt(look)
-        if (!titled && t > last + 1.6) { titled = true; setTitle(true) }
+        if (!titled && t > last + TITLE) { titled = true; setTitle(true) }
         if (!ended && t > END - .9) { ended = true; setOut(true) }
         if (t > END) { cancelAnimationFrame(raf); onDone() }
-        r.render(scene, cam)
+        fx.end(); fx.render()
       }
       raf = requestAnimationFrame(frame)
-      stop = () => { cancelAnimationFrame(raf); ro.disconnect(); stopSound?.(); r.dispose(); pm.dispose() }
+      stop = () => { cancelAnimationFrame(raf); ro.disconnect(); stopSound?.(); fx.dispose(); r.dispose(); pm.dispose() }
     })()
     return () => { dead = true; stop() }
   }, [])
@@ -139,6 +137,7 @@ export default function Assemble({ s, onDone }) {
     <canvas ref={ref} />
     {h && <div className="asname" key={h.id} style={{ '--c': h.color }}><b>{nm(s, h.id)}</b>{h.player && <span>{h.player}</span>}<em>{h.power}</em></div>}
     {title && <div className="astitle"><h1>Party Legends</h1><p>Christmas Edition</p></div>}
+    {!sound && <button className="asstart" autoFocus><h1>Party Legends</h1><p>Trykk hvor som helst for å starte</p></button>}
     <button className="asskip" onClick={onDone}>Hopp over</button>
   </div>
 }

@@ -2,9 +2,18 @@
 // Hentes på nytt hver gang, så nye figurer dukker opp uten at storskjermen må lastes inn på nytt
 export const figureStatus = () => fetch('/figures/status.json', { cache: 'no-store' }).then(x => x.json()).catch(() => ({}))
 
+// Venter til figurene er lastet (men aldri lenger enn max sekunder), og tegner alt én gang, så scenen ikke hakker når den starter
+export async function warmUp(fx, scene, models, max = 15) {
+  await Promise.race([Promise.all(models.map(async m => (await m).userData.ready)), new Promise(f => setTimeout(f, max * 1000))])
+  const off = []; scene.traverse(o => { if (!o.visible) { off.push(o); o.visible = true } })
+  fx.warm(); off.forEach(o => { o.visible = false })
+}
+
 // Gir en gruppe med føttene i origo. Figuren ser mot +Z. Plakaten står på samme sted, 2 m høy.
 // Bevegelser i figurfila: idle, guard, land, charge, shoot, throw, hit, fall, cheer.
-//   g.userData.play(navn, { loop, next, fade, nextFade, speed, at }): bytter mykt til bevegelsen, og går videre til next når den er ferdig
+//   g.userData.play(navn, { loop, next, fade, nextFade, speed, at, t, end }): bytter mykt til bevegelsen, og går videre til next når den er ferdig
+//     at er startpunktet som andel av bevegelsen, t er det samme i sekunder, end er sekundet der den går videre til next før den er ferdig
+//   g.userData.ready: løftet innfris når figuren eller plakaten er på plass
 //   g.userData.update(dt): må kalles hvert bilde
 // Begge er trygge å kalle før figuren er lastet, og på plakater (da skjer ingenting).
 export async function heroModel(T, h, { loader, tex, dead = () => false } = {}) {
@@ -13,31 +22,42 @@ export async function heroModel(T, h, { loader, tex, dead = () => false } = {}) 
   const play = (name, o = {}) => {
     last = [name, o]
     const clip = clips[name]; if (!mixer || !clip) return
-    const { loop = false, next = 'guard', fade = .18, nextFade = .3, speed = 1, at = 0 } = o, a = mixer.clipAction(clip)
+    const { loop = false, next = 'guard', fade = .18, nextFade = .3, speed = 1, at = 0, t, end = 0 } = o, a = mixer.clipAction(clip)
     if (loop && cur === a) return
-    a.reset(); a.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); a.clampWhenFinished = true; a.timeScale = speed; a.time = at * clip.duration
+    a.reset(); a.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); a.clampWhenFinished = true; a.timeScale = speed; a.time = t ?? at * clip.duration
+    a.userEnd = end; a.userGo = () => play(next, { loop: true, fade: nextFade })
     a.userNext = loop ? null : next; a.userFade = nextFade
     if (cur && cur !== a) { a.crossFadeFrom(cur, fade, false) }
     a.play(); cur = a
   }
-  g.userData.play = play; g.userData.update = dt => mixer?.update(dt)
+  // Hånda som peker lengst mot målet, i verden. Uten skjelett: et punkt foran brystet
+  const hands = []
+  g.userData.hand = (to, out) => {
+    let best = -Infinity; const v = new T.Vector3(), dir = new T.Vector3().subVectors(to, g.getWorldPosition(new T.Vector3())).setY(0).normalize()
+    if (!hands.length) return g.getWorldPosition(out).addScaledVector(dir, .5).setY(1.25)
+    for (const b of hands) { b.getWorldPosition(v); const k = v.dot(dir) + v.y * .3; if (k > best) { best = k; out.copy(v) } }
+    return out.addScaledVector(dir, .12)
+  }
+  let ok; g.userData.ready = new Promise(r => { ok = r })
+  g.userData.play = play; g.userData.update = dt => { mixer?.update(dt); if (cur?.userEnd && cur.time >= cur.userEnd) { cur.userEnd = 0; cur.userGo() } }
   const poster = () => {
     const t = tex.load(h.img); t.colorSpace = T.SRGBColorSpace
     const frame = new T.Mesh(new T.PlaneGeometry(1.5, 2), new T.MeshBasicMaterial({ color: col })); frame.position.y = 1.1; g.add(frame)
     const pic = new T.Mesh(new T.PlaneGeometry(1.38, 1.88), new T.MeshBasicMaterial({ map: t })); pic.position.set(0, 1.1, .005); g.add(pic)
     const back = new T.Mesh(new T.PlaneGeometry(1.5, 2), new T.MeshStandardMaterial({ color: '#15121f', roughness: .6 })); back.position.set(0, 1.1, -.005); back.rotation.y = Math.PI; g.add(back)
-    g.userData.poster = true
+    g.userData.poster = true; ok()
   }
   if (st[h.id]?.state === 'done') loader.load(`/figures/${h.id}.glb?v=${st[h.id].ver || 0}`, gl => {
-    if (dead()) return
+    if (dead()) { ok(); return }
     // Figuren beveger seg utenfor boksen den ble laget i, så den må ikke sorteres bort når boksen er utenfor bildet
-    gl.scene.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false })
+    gl.scene.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; if (/^hand_[lr]$/.test(o.name)) hands.push(o) })
     g.add(gl.scene)
     if (gl.animations.length) {
       clips = Object.fromEntries(gl.animations.map(a => [a.name, a])); mixer = new T.AnimationMixer(gl.scene)
       mixer.addEventListener('finished', e => { if (e.action === cur && e.action.userNext) play(e.action.userNext, { loop: true, fade: e.action.userFade }) })
       play(...last); mixer.update(0)
     }
+    ok()
   }, undefined, poster)
   else poster()
   return g

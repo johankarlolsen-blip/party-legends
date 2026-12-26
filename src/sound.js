@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 // Lyd på storskjermen. Nettleseren slipper ikke lyd ut før noen har trykket på siden,
 // så første trykk (også på Fullskjerm) låser opp. Lydene er fra Mixkit (gratis lisens), i public/sfx.
-const NAMES = ['whoosh-in', 'riser', 'impact', 'metal-hit', 'title-hit', 'crackle', 'sparks', 'lightning', 'whoosh-out', 'alarm']
-let ctx = null, out = null, ready = false, busy = 0
+const NAMES = ['whoosh-in', 'riser', 'impact', 'metal-hit', 'title-hit', 'crackle', 'sparks', 'lightning', 'whoosh-out', 'alarm', 'intro', ...['ki', 'plan', 'ign', 'chaos', 'wild', 'esc', 'rev'].map(h => 'land-' + h)]
+let ctx = null, out = null, ready = false, loaded = false, busy = 0
 const buf = {}, peak = {}, subs = new Set()
 const emit = () => subs.forEach(f => f())
 
@@ -27,7 +27,7 @@ function unlock() {
     ctx = new AC()
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .25
     out = ctx.createGain(); out.gain.value = .9; out.connect(comp); comp.connect(ctx.destination)
-    load()
+    load().then(() => { loaded = true; emit() })
   }
   ctx.resume().then(() => { if (!ready && ctx.state === 'running') { ready = true; emit() } })
 }
@@ -37,6 +37,13 @@ export function armSound() {
   const go = () => unlock()
   for (const e of ['pointerdown', 'keydown', 'touchstart']) addEventListener(e, go, { capture: true, passive: true })
 }
+
+// Innfris når lyden er åpnet og alle lydene er lastet. Uten støtte for lyd med en gang.
+export const soundReady = () => new Promise(done => {
+  if (!(window.AudioContext || window.webkitAudioContext)) return done()
+  const f = () => { if (ready && loaded) { subs.delete(f); done() } }
+  subs.add(f); f()
+})
 
 export const useSoundReady = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => ready)
 
@@ -88,44 +95,32 @@ function weakNow() {
   play(bus, t0, 'alarm', .12, { gain: .75 })
 }
 
-// Lydsporet til introen: sus når hver helt faller, smell når han lander, og et stort slag når tittelen kommer.
-export function assembleSound(hits, title, len) {
+// Lydsporet til introen: musikken bærer, og hver helt har sin egen lyd (laget i kode) som ligger under den.
+// Musikken er public/sfx/intro.mp3, klippet så orkesteret slår inn på første landing og slutter på tittelen.
+export function assembleSound(ids, hits, title, len) {
   if (!ready || !ctx) return
   const t0 = ctx.currentTime + .03, bus = ctx.createGain(); bus.connect(out); busy = t0 + len
-  play(bus, t0, 'riser', hits[0], { gain: .45, hit: true })
-  hits.forEach((at, i) => {
-    const pan = Math.sin(i * 2.4) * .6
-    play(bus, t0, 'whoosh-in', at - .1, { gain: .55, pan, hit: true })
-    play(bus, t0, 'impact', at, { gain: .9, pan, hit: true })
-    play(bus, t0, 'metal-hit', at, { gain: .4, pan, hit: true, rate: .9 + i * .03 })
-    play(bus, t0, 'sparks', at + .1, { gain: .25, pan })
-  })
-  play(bus, t0, 'riser', title, { gain: .6, hit: true })
-  play(bus, t0, 'title-hit', title, { gain: .9, hit: true })
-  play(bus, t0, 'lightning', title + .05, { gain: .4, hit: true })
-  play(bus, t0, 'whoosh-out', len - 1, { gain: .5 })
+  const song = !!buf.intro, k = song ? .3 : .8
+  play(bus, t0, 'intro', 0, { gain: .85 })
+  hits.forEach((at, i) => play(bus, t0, 'land-' + ids[i], at - .02, { gain: k, pan: Math.sin(i * 2.4) * .35 }))
+  play(bus, t0, 'title-hit', title, { gain: song ? .25 : .8, hit: true })
   return () => { const n = ctx.currentTime; bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(bus.gain.value, n); bus.gain.linearRampToValueAtTime(0, n + .25) }
 }
 
 // Lydsporet til 3D-kampen: opplading (riser), sus når skuddet flyr, smell når det treffer, og et stort sammenstøt til slutt.
-export function fightSound({ a, b, c, fly, bolt, n, len }) {
+export function fightSound({ a, b, c, fly, from, to, len }) {
   if (!ready || !ctx) return
   const t0 = ctx.currentTime + .03, bus = ctx.createGain(); bus.connect(out); busy = t0 + len
   bus.gain.setValueAtTime(1, t0 + len - .8); bus.gain.linearRampToValueAtTime(0, t0 + len)
-  const shot = (at, pan, gain = 1) => {
-    play(bus, t0, 'whoosh-in', at + fly * .5, { gain: .5 * gain, pan, hit: true, rate: 1.2 })
-    play(bus, t0, 'impact', at + fly, { gain: .75 * gain, pan: -pan, hit: true })
-    play(bus, t0, 'sparks', at + fly + .05, { gain: .3 * gain, pan: -pan })
+  const shot = (id, at, pan, gain = 1) => {
+    play(bus, t0, 'whoosh-in', at + fly * .5, { gain: .3 * gain, pan, hit: true, rate: 1.2 })
+    play(bus, t0, 'land-' + id, at + fly - .02, { gain: .6 * gain, pan: -pan })
   }
-  play(bus, t0, 'riser', a, { gain: .45, hit: true, rate: 1.3 })
-  if (bolt) play(bus, t0, 'lightning', a + .1, { gain: .45, pan: -.4 })
-  shot(a, -.5)
-  for (let i = 0; i < n; i++) shot(b + .12 * i, .5, i ? .6 : 1)
-  play(bus, t0, 'riser', c, { gain: .7, hit: true })
-  play(bus, t0, 'impact', c + fly, { gain: 1, hit: true })
-  play(bus, t0, 'metal-hit', c + fly, { gain: .6, hit: true })
-  play(bus, t0, 'title-hit', c + fly + .05, { gain: .8, hit: true })
-  play(bus, t0, 'lightning', c + fly + .1, { gain: .5, hit: true })
-  for (let at = c + fly + .5; at < len - 1; at += .5 + Math.random() * .5) play(bus, t0, 'crackle', at, { gain: .18, pan: Math.random() * 1.4 - .7 })
+  play(bus, t0, 'riser', a, { gain: .2, hit: true, rate: 1.3 })
+  shot(from, a, -.4)
+  to.forEach((id, i) => shot(id, b + .12 * i, .4, i ? .6 : 1))
+  play(bus, t0, 'riser', c, { gain: .35, hit: true })
+  ;[from, ...to].forEach((id, i, l) => play(bus, t0, 'land-' + id, c + fly - .02, { gain: .85 / Math.sqrt(l.length), pan: i ? .3 : -.3 }))
+  play(bus, t0, 'title-hit', c + fly + .05, { gain: .35, hit: true })
   return () => { const m = ctx.currentTime; bus.gain.cancelScheduledValues(m); bus.gain.setValueAtTime(bus.gain.value, m); bus.gain.linearRampToValueAtTime(0, m + .25) }
 }

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 // Kraften lever rundt kortet når helten er klar, i samme stil som plakatene:
 // lyn for KI-Master, Ignition og Chaos King, klokkeringer for Planmaster, kort og terninger for Wild Card,
 // spøkelsesrøyk for Escapist og gylne flammer for Revenant.
-const KIND = {
+export const KIND = {
   ki: { type: 'bolt', core: '#f1dcff', glow: '#a64dff' },
   ign: { type: 'bolt', core: '#fff3b0', glow: '#ff7a1a' },
   chaos: { type: 'bolt', core: '#e4ffd8', glow: '#39ff4a' },

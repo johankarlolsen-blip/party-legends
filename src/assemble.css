@@ -15,3 +15,9 @@
 .asskip:hover,.asskip:focus-visible{opacity:1;color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.asname,.astitle{animation:none}}
 body:has(.assemble) .displayfull{z-index:31;opacity:.35;transition:opacity .3s}body:has(.assemble) .displayfull:hover,body:has(.assemble) .displayfull:focus-within{opacity:1}
+.asstart{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:3vh;border:0;background:radial-gradient(circle at 50% 45%,#2a1a4a,#05040a 65%);color:#fff;cursor:pointer;outline:0}
+.asstart h1{margin:0;font:800 italic clamp(56px,13vh,180px)/.9 var(--head);text-transform:uppercase;color:var(--gold);text-shadow:0 6px 0 #5a3405}
+.asstart p{margin:0;font:600 clamp(20px,3.2vh,42px)/1.2 var(--head);animation:asstart 1.8s ease-in-out infinite alternate}
+@keyframes asstart{from{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.asstart p{animation:none}}
+body:has(.asstart) .soundhint{display:none}
