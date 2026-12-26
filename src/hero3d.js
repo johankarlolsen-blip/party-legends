@@ -1,10 +1,26 @@
-// Felles for 3D-scenene: henter en helts ferdige 3D-figur, eller lager en plakat i heltens farge til figuren er klar.
+// Felles for 3D-scenene: henter en helts ferdige 3D-figur med bevegelser, eller lager en plakat i heltens farge til figuren er klar.
 // Hentes på nytt hver gang, så nye figurer dukker opp uten at storskjermen må lastes inn på nytt
 export const figureStatus = () => fetch('/figures/status.json', { cache: 'no-store' }).then(x => x.json()).catch(() => ({}))
 
 // Gir en gruppe med føttene i origo. Figuren ser mot +Z. Plakaten står på samme sted, 2 m høy.
+// Bevegelser i figurfila: idle, guard, land, charge, shoot, throw, hit, fall, cheer.
+//   g.userData.play(navn, { loop, next, fade, nextFade, speed, at }): bytter mykt til bevegelsen, og går videre til next når den er ferdig
+//   g.userData.update(dt): må kalles hvert bilde
+// Begge er trygge å kalle før figuren er lastet, og på plakater (da skjer ingenting).
 export async function heroModel(T, h, { loader, tex, dead = () => false } = {}) {
   const st = await figureStatus(), g = new T.Group(), col = new T.Color(h.color)
+  let mixer = null, clips = {}, cur = null, last = ['idle', {}]
+  const play = (name, o = {}) => {
+    last = [name, o]
+    const clip = clips[name]; if (!mixer || !clip) return
+    const { loop = false, next = 'guard', fade = .18, nextFade = .3, speed = 1, at = 0 } = o, a = mixer.clipAction(clip)
+    if (loop && cur === a) return
+    a.reset(); a.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); a.clampWhenFinished = true; a.timeScale = speed; a.time = at * clip.duration
+    a.userNext = loop ? null : next; a.userFade = nextFade
+    if (cur && cur !== a) { a.crossFadeFrom(cur, fade, false) }
+    a.play(); cur = a
+  }
+  g.userData.play = play; g.userData.update = dt => mixer?.update(dt)
   const poster = () => {
     const t = tex.load(h.img); t.colorSpace = T.SRGBColorSpace
     const frame = new T.Mesh(new T.PlaneGeometry(1.5, 2), new T.MeshBasicMaterial({ color: col })); frame.position.y = 1.1; g.add(frame)
@@ -12,7 +28,17 @@ export async function heroModel(T, h, { loader, tex, dead = () => false } = {}) 
     const back = new T.Mesh(new T.PlaneGeometry(1.5, 2), new T.MeshStandardMaterial({ color: '#15121f', roughness: .6 })); back.position.set(0, 1.1, -.005); back.rotation.y = Math.PI; g.add(back)
     g.userData.poster = true
   }
-  if (st[h.id]?.state === 'done') loader.load(`/figures/${h.id}.glb?v=${st[h.id].ver || 0}`, gl => { if (!dead()) g.add(gl.scene) }, undefined, poster)
+  if (st[h.id]?.state === 'done') loader.load(`/figures/${h.id}.glb?v=${st[h.id].ver || 0}`, gl => {
+    if (dead()) return
+    // Figuren beveger seg utenfor boksen den ble laget i, så den må ikke sorteres bort når boksen er utenfor bildet
+    gl.scene.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false })
+    g.add(gl.scene)
+    if (gl.animations.length) {
+      clips = Object.fromEntries(gl.animations.map(a => [a.name, a])); mixer = new T.AnimationMixer(gl.scene)
+      mixer.addEventListener('finished', e => { if (e.action === cur && e.action.userNext) play(e.action.userNext, { loop: true, fade: e.action.userFade }) })
+      play(...last); mixer.update(0)
+    }
+  }, undefined, poster)
   else poster()
   return g
 }

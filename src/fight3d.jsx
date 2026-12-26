@@ -11,6 +11,8 @@ export const FIGHT_S = 8.2
 // Hvordan hver helts kraft ser ut: lyn, ildkule, kort, klokkering eller røyk
 const KIND = { ki: 'bolt', chaos: 'bolt', ign: 'orb', rev: 'orb', wild: 'cards', plan: 'clock', esc: 'smoke' }
 const T_A = 1.2, T_B = 2.7, T_C = 4.8, FLY = .55
+// Wild Card kaster kortene sine, de andre skyter fra hånda. Tallet er hvor lenge før skuddet bevegelsen må starte.
+const ATTACK = { cards: ['throw', .55] }, SHOOT = ['shoot', .12]
 
 const glowTex = T => {
   const c = document.createElement('canvas'); c.width = c.height = 64
@@ -47,7 +49,7 @@ export default function Fight3D({ s, id, done }) {
       // Plassering: utfordreren til venstre, motstanderne til høyre, vendt mot hverandre på skrå
       const side = async (h, x, z, face) => {
         const g = await heroModel(T, h, { loader, tex, dead: () => dead })
-        g.position.set(x, 0, z); g.rotation.y = face; scene.add(g)
+        g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.userData.play('guard', { loop: true })
         const col = new T.Color(h.color), rim = new T.PointLight(col, 10, 6, 2); rim.position.set(x - Math.sign(x) * 1.2, 1.8, z - 1); scene.add(rim)
         const flash = new T.PointLight(col, 0, 8, 2); flash.position.set(x, 1.2, z + .6); scene.add(flash)
         const aura = new T.Sprite(new T.SpriteMaterial({ map: sprite, color: col, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); aura.position.set(x + Math.sign(-x) * .45, 1.25, z); scene.add(aura)
@@ -58,7 +60,7 @@ export default function Fight3D({ s, id, done }) {
       if (dead) return
 
       // Skudd: hvert skudd flyr fra den ene til den andre, med glød og hale
-      const shots = [], sparks = [], NS = 900, sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 3)
+      const acts = [], shots = [], sparks = [], NS = 900, sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 3)
       const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('color', new T.BufferAttribute(sc, 3))
       scene.add(new T.Points(sg, new T.PointsMaterial({ size: .08, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false })))
       const spark = (p, col, k, speed = 4) => { for (let i = 0; i < k; i++) { const a = Math.random() * Math.PI * 2, b = Math.random() * Math.PI - Math.PI / 2, v = speed * (.3 + Math.random()); sparks.push({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * Math.cos(b) * v, vy: Math.sin(b) * v + 1.5, vz: Math.sin(a) * Math.cos(b) * v, life: 1, c: col }) } }
@@ -71,6 +73,8 @@ export default function Fight3D({ s, id, done }) {
         if (from.kind === 'clock') { extra = new T.Mesh(new T.TorusGeometry(.35 * big, .035 * big, 8, 48), new T.MeshBasicMaterial({ color: '#ffe7a8', transparent: true, blending: T.AdditiveBlending })); scene.add(extra) }
         if (from.kind === 'cards') { extra = new T.Group(); for (let i = 0; i < 4; i++) { const c = new T.Mesh(new T.PlaneGeometry(.22 * big, .32 * big), new T.MeshBasicMaterial({ color: '#fffdf2', side: T.DoubleSide })); c.userData.o = i; extra.add(c) } scene.add(extra) }
         if (extra) extra.visible = false
+        acts.push({ who: from, at: t0 - 1.0, clip: 'charge', o: { loop: true, fade: .3 } })
+        const [clip, lead] = ATTACK[from.kind] || SHOOT; acts.push({ who: from, at: t0 - lead, clip, o: { fade: .1 } })
         shots.push({ from, to, a, b, m, extra, t0, big, meet, hit: false })
       }
       const knock = (who, k) => { who.kv = k }
@@ -83,12 +87,16 @@ export default function Fight3D({ s, id, done }) {
       B.forEach((b, i) => fire(b, A, T_B + .12 * i, .8))
       fire(A, B[0], T_C, 2, true); B.forEach(b => fire(b, A, T_C, 2 / Math.sqrt(n), true))
 
+      // Én ting om gangen: samme bevegelse på samme tid bare én gang (utfordreren skyter på flere)
+      acts.sort((a, b) => a.at - b.at).forEach((x, i) => { x.done = acts.slice(0, i).some(y => !y.done && y.who === x.who && y.clip === x.clip && x.at - y.at < .6) })
       const camPos = new T.Vector3(0, 1.8, 11), look = new T.Vector3(0, 1.1, 0), wp = new T.Vector3(), wl = new T.Vector3()
       let t0 = performance.now(), prev = t0, raf = 0, shake = 0, boom = false, ph = 0
       const tmp = new T.Vector3()
       const frame = now => {
         raf = requestAnimationFrame(frame)
         const t = (now - t0) / 1000, dt = Math.min(.05, (now - prev) / 1000); prev = now
+        for (const x of acts) if (!x.done && t >= x.at) { x.done = true; x.who.g.userData.play(x.clip, x.o) }
+        for (const w of [A, ...B]) w.g.userData.update(dt)
         // Opplading: glød foran brystet før hvert skudd
         const charge = (who, at, big) => { const k = t - (at - .6); who.aura.material.opacity = k > 0 && k < .75 ? Math.min(1, k / .5) * .9 : Math.max(0, who.aura.material.opacity - dt * 3); who.aura.scale.setScalar((.4 + Math.min(1, Math.max(0, k) / .6) * 1.1) * big) }
         charge(A, t < T_C - .7 ? T_A : T_C, t < T_C - .7 ? 1 : 1.8); B.forEach(b => charge(b, t < T_C - .7 ? T_B : T_C, t < T_C - .7 ? .8 : 1.4))
@@ -102,8 +110,8 @@ export default function Fight3D({ s, id, done }) {
             if (x.extra) { x.extra.visible = true; x.extra.position.copy(tmp); x.extra.rotation.set(t * 6, t * 9, 0); if (x.from.kind === 'cards') x.extra.children.forEach(c => { const o = c.userData.o; c.position.set(Math.cos(t * 9 + o * 1.6) * .3 * x.big, Math.sin(t * 9 + o * 1.6) * .3 * x.big, 0) }) }
           } else if (!x.hit) {
             x.hit = true; x.m.material.opacity = 0; if (x.extra) x.extra.visible = false
-            if (x.meet) { if (!boom) { boom = true; shake = .6; spark(x.b, new T.Color('#ffffff'), 160, 7); spark(x.b, A.col, 90, 5); B.forEach(b => spark(x.b, b.col, 90 / n, 5)); A.flash.intensity = 30; B.forEach(b => { b.flash.intensity = 30; knock(b, 1.2) }); knock(A, -1.2) } }
-            else { shake = Math.max(shake, .35); spark(x.b, x.from.col, 70, 4.5); x.to.flash.intensity = 25; knock(x.to, x.to.x > 0 ? 1.6 : -1.6) }
+            if (x.meet) { if (!boom) { boom = true; shake = .6; spark(x.b, new T.Color('#ffffff'), 160, 7); spark(x.b, A.col, 90, 5); B.forEach(b => spark(x.b, b.col, 90 / n, 5)); A.flash.intensity = 30; B.forEach(b => { b.flash.intensity = 30; knock(b, 1.2) }); knock(A, -1.2); [A, ...B].forEach(w => w.g.userData.play('hit', { fade: .06 })) } }
+            else { shake = Math.max(shake, .35); spark(x.b, x.from.col, 70, 4.5); x.to.flash.intensity = 25; knock(x.to, x.to.x > 0 ? 1.6 : -1.6); x.to.g.userData.play('hit', { fade: .06 }) }
           }
         }
         // Lyn for KI-Master og Chaos King: en takket stråle fra hånda mens skuddet flyr
@@ -128,8 +136,8 @@ export default function Fight3D({ s, id, done }) {
         sg.attributes.position.needsUpdate = true; sg.attributes.color.needsUpdate = true; sg.setDrawRange(0, sparks.length)
         // Kamera: bredt, over skulderen på den som skyter, lavt forfra i sammenstøtet, og opp og ut til slutt
         if (t < T_A - .7) { wp.set(0, 1.4, 9 - t); wl.set(0, 1.1, 0) }
-        else if (t < T_B - .5) { wp.set(-5.2, 1.7, 3.4); wl.set(1.5, 1.1, 0) }
-        else if (t < T_C - .9) { wp.set(5.2, 1.7, 3.4); wl.set(-1.5, 1.1, 0) }
+        else if (t < T_B - .5) { wp.set(-5.6, 1.7, 4.6); wl.set(-.3, 1.15, 0) }
+        else if (t < T_C - .9) { wp.set(5.6, 1.7, 4.6); wl.set(.3, 1.15, 0) }
         else if (t < T_C + .9) { wp.set(0, .8, 6.2); wl.set(0, 1.3, 0) }
         else { const k = t - T_C - .9; wp.set(Math.sin(k * .3) * 2, 1.6 + k * .5, 8 + k * 1.2); wl.set(0, 1.1, 0) }
         const d = 1 - Math.exp(-dt * 4); camPos.lerp(wp, d); look.lerp(wl, d)

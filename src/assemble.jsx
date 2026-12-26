@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { nm } from './game.js'
+import { heroModel } from './hero3d.js'
 import { assembleSound } from './sound.js'
 import './assemble.css'
 
 // Intro før QR-koden: heltene slår ned fra himmelen én og én, i hver sin farge, og står til slutt i ring
 // mens kameraet går rundt dem. Helter med ferdig 3D-figur vises i 3D, de andre som plakat til figuren er klar.
 const START = 1.6, GAP = 2.15, FALL = .45, R = 3.4
+// Landingen starter så lenge før nedslaget at foten treffer bakken akkurat da
+const LAND = .45
 export const introLength = n => START + GAP * (n - 1) + 1.4 + 9
 
 export default function Assemble({ s, onDone }) {
@@ -41,8 +44,6 @@ export default function Assemble({ s, onDone }) {
       const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3))
       scene.add(new THREE.Points(eg, new THREE.PointsMaterial({ color: '#ffb54a', size: .05, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })))
 
-      // Hvilke helter har ferdig 3D-figur
-      const st = await fetch('/figures/status.json', { cache: 'no-store' }).then(x => x.json()).catch(() => ({}))
       const loader = new GLTFLoader(), tex = new THREE.TextureLoader()
       const slots = heroes.map((h, i) => {
         const a = i * Math.PI * 2 / heroes.length, dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a))
@@ -56,21 +57,14 @@ export default function Assemble({ s, onDone }) {
         beam.position.copy(g.position).setY(15); scene.add(beam)
         const wave = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 64), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
         wave.rotation.x = -Math.PI / 2; wave.position.copy(g.position).setY(.02); scene.add(wave)
-        // Plakat til 3D-figuren er klar
-        const poster = () => {
-          const t = tex.load(h.img); t.colorSpace = THREE.SRGBColorSpace
-          const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2), new THREE.MeshBasicMaterial({ color: col })); frame.position.y = 1.1; g.add(frame)
-          const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.88), new THREE.MeshBasicMaterial({ map: t })); pic.position.set(0, 1.1, .005); g.add(pic)
-          const back = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2), new THREE.MeshStandardMaterial({ color: '#15121f', roughness: .6 })); back.position.set(0, 1.1, -.005); back.rotation.y = Math.PI; g.add(back)
-        }
-        if (st[h.id]?.state === 'done') loader.load(`/figures/${h.id}.glb?v=${st[h.id].ver || 0}`, gl => { if (!dead) g.add(gl.scene) }, undefined, poster)
-        else poster()
         // Gnister ved nedslaget
         const NS = 60, sp = new Float32Array(NS * 3), sv = []
         const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3))
         const spm = new THREE.PointsMaterial({ color: col.clone().lerp(new THREE.Color('#ffffff'), .4), size: .09, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
         scene.add(new THREE.Points(sg, spm))
-        return { h, a, dir, g, beam, wave, flash, sp, sv, sg, spm, at: START + i * GAP, hit: false }
+        const slot = { h, a, dir, g, beam, wave, flash, sp, sv, sg, spm, at: START + i * GAP, hit: false, m: null }
+        heroModel(THREE, h, { loader, tex, dead: () => dead }).then(m => { slot.m = m; g.add(m) })
+        return slot
       })
 
       const size = () => { const w = cv.clientWidth || 1, h = cv.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
@@ -95,8 +89,11 @@ export default function Assemble({ s, onDone }) {
           if (k > -FALL) {
             x.g.visible = true
             const f = Math.min(1, (k + FALL) / FALL)
+            if (x.m && !x.landed && k > -LAND) { x.landed = true; x.m.userData.play('land', { next: 'idle', fade: .05, nextFade: .55, at: .1 }) }
             x.g.position.y = k < 0 ? 14 * (1 - f * f) : 0
           }
+          x.m?.userData.update(dt)
+          if (x.m && !x.cheer && t > last + 1.2 + x.a * .08) { x.cheer = true; x.m.userData.play('cheer', { next: 'idle' }) }
           if (k >= 0 && !x.hit) {
             x.hit = true; shake = .35; x.flash.intensity = 22
             for (let j = 0; j < x.sp.length / 3; j++) { const an = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; x.sv[j] = [Math.cos(an) * v, 2 + Math.random() * 4, Math.sin(an) * v]; x.sp.set([x.g.position.x, .1, x.g.position.z], j * 3) }
