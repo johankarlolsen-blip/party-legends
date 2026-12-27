@@ -47,6 +47,8 @@ export default function VS3D({ a = '#ff3946', b = '#3d7bff', delay = 0, classNam
       const ease = k => 1 - Math.pow(1 - k, 3)
       let raf = 0
       const frame = now => {
+        // VS-en på arenasiden tegnes ikke mens introen eller en kamp dekker den (den i battle-sliden ligger utenfor main og går som før)
+        if (cv.closest('main') && document.querySelector('.assemble,.fight3d')) { raf = requestAnimationFrame(frame); return }
         const t = (now - t0) / 1000 - delay / 1000, hit = t - .32
         if (t < 0) { mesh.visible = false } else {
           mesh.visible = true

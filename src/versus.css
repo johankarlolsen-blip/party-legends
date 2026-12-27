@@ -50,4 +50,6 @@
 @keyframes flicker{0%,100%{opacity:1}47%{opacity:.75}49%{opacity:1}83%{opacity:.85}}
 @keyframes vsshow{from{opacity:0}}
 @keyframes vsout{to{opacity:0;transform:scale(1.12);filter:blur(6px)}}
+/* Følger det en 3D-kamp, blir sliden stående til kampen er klar og tones over i den, i stedet for å løse seg opp over en tom skjerm */
+.vs.duel{animation:none}
 @media (prefers-reduced-motion:reduce){.vs *,.vs{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}.vs{animation:none}}

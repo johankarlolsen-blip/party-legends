@@ -28,7 +28,8 @@ async function lyrics(title, artist, sec) {
 // Hvilken sang aktiviteten gjelder: duetter har Spotify-ID, allsang har bare en tittel
 const songOf = it => it.type === 'sing' ? { title: it.data.song?.[0], artist: (it.data.song?.[1] || '').split(/ og |, /)[0], id: it.data.song?.[2] } : { title: it.data.song }
 
-export default function Karaoke({ s, it, hidden }) {
+// hold: en battle-slide eller kamp står på skjermen, så musikken venter. hidden: karaoken vises ikke akkurat nå
+export default function Karaoke({ s, it, hidden, hold }) {
   const sp = useSpotify(), song = songOf(it), key = (song.id || '') + song.title
   const [meta, setMeta] = useState(null), [lines, setLines] = useState(null), [now, setNow] = useState(0), [note, setNote] = useState('')
   const clock = useRef({ base: 0, at: performance.now(), run: false }), played = useRef(null), mine = useRef(false), turn = it.data.lyr?.song === song.title ? it.data.lyr.n : 0, go = useRef(0), alive = useRef(true)
@@ -55,7 +56,7 @@ export default function Karaoke({ s, it, hidden }) {
 
   // Start musikken én gang når sangen og Spotify-spilleren er klare. Ellers går teksten på egen klokke.
   useEffect(() => {
-    if (!meta) return
+    if (!meta || hold) return
     const own = msg => { mine.current = true; const on = go.current > 0; setNote(on ? '' : msg); clock.current = { base: 0, at: performance.now(), run: on } }
     if (meta.id && played.current === meta.id) return
     if (meta.id && sp.ready) {
@@ -66,20 +67,22 @@ export default function Karaoke({ s, it, hidden }) {
     pause()
     if (meta.id && sp.linked) { setNote('Spotify-spilleren starter …'); const t = setTimeout(() => own(`Spotify svarer ikke. ${HOW}`), 8000); return () => clearTimeout(t) }
     own(HOW)
-  }, [meta, sp.ready, sp.linked])
+  }, [meta, sp.ready, sp.linked, hold])
 
   // Uten Spotify starter teksten når noen trykker «Start teksten» på mobilen
   useEffect(() => { if (!mine.current || !turn) return; setNote(''); clock.current = { base: 0, at: performance.now(), run: true } }, [turn])
 
   // Klokka: spør Spotify hvor langt sangen er kommet, og fyll inn mellom svarene så teksten glir jevnt
   useEffect(() => {
+    // Vises den ikke, trengs ikke klokka (den finner riktig sted igjen når karaoken kommer fram)
+    if (hidden) return
     let raf = 0, poll = 0
     const ask = async () => { const p = await position(); if (p && meta?.id && (p.id === meta.id || p.lid === meta.id)) clock.current = { base: p.ms, at: performance.now(), run: !p.paused } }
     if (sp.ready && meta?.id) { ask(); poll = setInterval(ask, 700) }
     const tick = () => { const c = clock.current; setNow(c.base + (c.run ? performance.now() - c.at : 0)); raf = requestAnimationFrame(tick) }
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf); clearInterval(poll) }
-  }, [sp.ready, meta?.id])
+  }, [sp.ready, meta?.id, hidden])
 
   const ps = it.players.map(p => hero(s, p)), a = ps[0]?.color || '#f5c451', b = ps[1]?.color || a
   let ix = -1; if (lines) for (let i = 0; i < lines.length && lines[i].t <= now; i++) ix = i

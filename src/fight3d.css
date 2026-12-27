@@ -1,12 +1,16 @@
 /* 3D-kampen etter battle-sliden */
-.fight3d{position:fixed;inset:0;z-index:30;background:#06050b;animation:fin .4s ease-out both}
-.fight3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-@keyframes fin{from{opacity:0}}
-.fkick{position:absolute;left:0;right:0;top:7vh;margin:0;text-align:center;font:800 italic clamp(34px,6.5vh,90px)/1 var(--head);text-transform:uppercase;color:#fff;text-shadow:0 0 30px var(--c),0 4px 0 #000;animation:fkick .45s cubic-bezier(.2,1.3,.4,1) both}
+/* Scenen ligger oppå battle-sliden og er gjennomsiktig til det første bildet er tegnet. Da tones lerretet inn over sliden, og sliden tas bort */
+.fight3d{position:fixed;inset:0;z-index:30}
+/* Lerretet vises først når det første bildet er tegnet (klassen on), så scenen ikke åpner med et tomt eller halvferdig bilde */
+.fight3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}
+.fight3d.on canvas{opacity:1}
+.fkick{position:absolute;left:0;right:0;top:7vh;margin:0;text-align:center;font:800 italic clamp(34px,6.5vh,90px)/1 var(--head);text-transform:uppercase;color:#fff;text-shadow:0 0 30px var(--c),0 4px 0 #000;animation:fkick .45s cubic-bezier(.2,1.3,.4,1) both,fkout .3s 1.85s ease-in forwards}
 @keyframes fkick{from{opacity:0;transform:translateY(-4vh) scale(1.3)}}
+/* Navnene glir ut før det første treffet, i stedet for å bli borte i ett bilde */
+@keyframes fkout{to{opacity:0;transform:translateY(-2vh)}}
 .ftitle{position:absolute;inset:auto 0 10vh;text-align:center;animation:fkick .5s cubic-bezier(.2,1.3,.4,1) both}
 .ftitle h2{margin:0;font:800 italic clamp(54px,11vh,150px)/.95 var(--head);text-transform:uppercase;color:var(--gold);text-shadow:0 0 50px #f5b42a88,0 6px 0 #5a3405}
 .ftitle p{margin:1.4vh 0 0;font:600 clamp(18px,3vh,36px)/1.2 var(--head);color:#fff}
-.fskip{position:absolute;right:20px;bottom:18px;padding:10px 16px;border:0;background:#0008;color:#cfc8e2;font:600 15px/1 inherit;cursor:pointer;opacity:.6}
+.fskip{position:absolute;right:20px;bottom:18px;padding:10px 16px;border:0;background:#0008;color:#cfc8e2;font:600 15px/1 Saira,system-ui,sans-serif;cursor:pointer;opacity:.6}
 .fskip:hover,.fskip:focus-visible{opacity:1;color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.fight3d,.fkick,.ftitle{animation:none}}
+@media (prefers-reduced-motion:reduce){.fkick,.ftitle{animation:none}}

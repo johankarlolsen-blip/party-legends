@@ -3,6 +3,7 @@ import { hero, nm, names, actName } from './game.js'
 import { Face } from './ui.jsx'
 import VS3D from './vs3d.jsx'
 import { battleSound } from './sound.js'
+import { preload } from './hero3d.js'
 import './versus.css'
 
 // Battle-slide på storskjermen. Rekkefølge: blits, fargefelt, tittel, kortene glir inn, VS slår ned med sjokkbølge, lyn og gnister.
@@ -62,6 +63,8 @@ export default function Versus({ s, id, done }) {
   const it = s.arena.find(a => a.id === id), ref = useRef(done); ref.current = done
   useEffect(() => { const t = setTimeout(() => ref.current(), VS_MS), quiet = battleSound(HIT / 1000, VS_MS / 1000); return () => { clearTimeout(t); quiet?.() } }, [])
   useEffect(() => { if (!it) ref.current() }, [!it])
+  // Følger det en 3D-kamp, hentes figurene mens sliden står, så kampen starter uten å vente
+  useEffect(() => { if (it && (it.power || it.players.length === 2)) preload(it.power ? [it.by, ...it.players] : it.players) }, [])
   if (!it) return null
   const by = hero(s, it.by), power = !!it.power, ps = it.players.map(p => hero(s, p)), duel = power || ps.length === 2
   const left = power ? by : ps[0], right = power ? ps : [ps[1]]

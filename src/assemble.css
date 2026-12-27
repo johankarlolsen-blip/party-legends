@@ -1,19 +1,23 @@
 /* Intro-scenen før QR-koden */
-.assemble{position:fixed;inset:0;z-index:30;background:#05040a;overflow:hidden;transition:opacity .9s;will-change:opacity}
-.assemble.out{opacity:0}
+/* Slutten: først ned i svart, så tones QR-skjermen fram. Da ligger ikke introens tittel oppå QR-koden på vei ut */
+.assemble{position:fixed;inset:0;z-index:30;background:#05040a;overflow:hidden;will-change:opacity}
+.assemble::after{content:'';position:absolute;inset:0;background:#05040a;opacity:0;transition:opacity .45s;pointer-events:none}
+.assemble.out{opacity:0;transition:opacity .45s .45s}.assemble.out::after{opacity:1}
 .assemble canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.asname{position:absolute;left:6vw;bottom:12vh;display:grid;gap:.6vh;text-align:left;animation:asname 3.4s cubic-bezier(.2,1,.3,1) both}
-.asname b{font:800 italic clamp(48px,9vh,120px)/.9 var(--head);text-transform:uppercase;color:#fff;text-shadow:0 0 30px var(--c),0 4px 0 #000}
+/* Navnet står midt under helten som er i bildet, og er tonet ut igjen idet kameraet går videre til neste */
+.asname{position:absolute;left:0;right:0;bottom:2.5vh;display:grid;gap:.5vh;justify-items:center;text-align:center;animation:asname 2.45s cubic-bezier(.2,1,.3,1) both}
+.asname b{font:800 italic clamp(44px,8vh,110px)/.9 var(--head);text-transform:uppercase;color:#fff;text-shadow:0 0 30px var(--c),0 4px 0 #000}
 .asname span{font:600 clamp(18px,2.6vh,32px)/1 var(--head);color:var(--c);letter-spacing:.04em}
-.asname em{font:italic 500 clamp(16px,2.2vh,26px)/1 var(--body,inherit);color:#d8d2ea}
-@keyframes asname{0%{opacity:0;transform:translateX(-12vw) skewX(-12deg)}10%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0;transform:translateX(3vw)}}
-.astitle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;will-change:transform,opacity;opacity:.001}
+.asname em{font:italic 500 clamp(16px,2.2vh,26px)/1 Saira,system-ui,sans-serif;color:#d8d2ea}
+@keyframes asname{0%{opacity:0;transform:translateY(3vh) skewX(-12deg)}12%{opacity:1;transform:none}86%{opacity:1}100%{opacity:0;transform:translateY(-1vh)}}
+/* Tittelen står øverst, i den tomme himmelen over heltene, så den ikke dekker ansiktene deres */
+.astitle{position:absolute;inset:0;display:grid;place-content:start center;justify-items:center;padding-top:6vh;transform-origin:50% 14vh;pointer-events:none;will-change:transform,opacity;opacity:.001}
 /* Tittelen ligger klar hele tiden, nesten usynlig, så bokstavene er ferdig tegnet når den smeller inn */
 .astitle.on{opacity:1;animation:astitle .5s cubic-bezier(.2,1.4,.4,1) both}
-.astitle h1{margin:0;font:800 italic clamp(70px,15vh,210px)/.9 var(--head);text-transform:uppercase;color:var(--gold);text-shadow:0 0 60px #f5b42a99,0 8px 0 #5a3405,0 14px 30px #000}
+.astitle h1{margin:0;font:800 italic clamp(60px,12vh,170px)/.9 var(--head);text-transform:uppercase;color:var(--gold);text-shadow:0 0 44px #f5b42a99,0 7px 0 #5a3405,0 12px 26px #000}
 .astitle p{margin:1vh 0 0;font:600 clamp(18px,3vh,40px)/1 var(--head);letter-spacing:.4em;text-transform:uppercase;color:#fff}
-@keyframes astitle{from{opacity:0;transform:scale(2.4)}}
-.asskip{position:absolute;right:20px;bottom:18px;padding:10px 16px;border:0;background:#0008;color:#cfc8e2;font:600 15px/1 inherit;cursor:pointer;opacity:.6}
+@keyframes astitle{from{opacity:0;transform:scale(1.5)}}
+.asskip{position:absolute;right:20px;bottom:18px;padding:10px 16px;border:0;background:#0008;color:#cfc8e2;font:600 15px/1 Saira,system-ui,sans-serif;cursor:pointer;opacity:.6}
 .asskip:hover,.asskip:focus-visible{opacity:1;color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.asname,.astitle{animation:none}}
 body:has(.assemble) .displayfull{z-index:31;opacity:.35;transition:opacity .3s}body:has(.assemble) .displayfull:hover,body:has(.assemble) .displayfull:focus-within{opacity:1}

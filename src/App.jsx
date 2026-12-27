@@ -45,7 +45,8 @@ export default function App() {
     const on = G.activeItems(s)
     if (!seen.current) { seen.current = new Set(on.map(a => a.id)); return }
     const fresh = on.find(a => !seen.current.has(a.id)); on.forEach(a => seen.current.add(a.id))
-    if (fresh && net.mode === 'host' && !fx && !(nav.page === 'arena' && nav.itemId === fresh.id)) setVs(fresh.id)
+    // En ny battle tar over skjermen: en kamp som ennå går, avsluttes, så den ikke blir liggende oppå den nye sliden
+    if (fresh && net.mode === 'host' && !fx && !(nav.page === 'arena' && nav.itemId === fresh.id)) { setVs(fresh.id); setFight(null) }
   }, [s.arena])
   // Storskjermen styrer seg selv: arenaen når noe pågår, heltene ellers
   useEffect(() => {
@@ -64,10 +65,12 @@ export default function App() {
     {display ? <><Stage /><div className="displayfull"><SpotifyLink /><SoundHint /><button className="fullbtn resetbtn" onClick={() => confirm('Nullstille spillet? Krefter, svakheter, arena, kort og poeng starter på nytt. Navn, bilder, program og hvem som spiller hvem beholdes.') && (commit(G.resetGame), go('home'))}>Nullstill</button><Full /></div><JoinCorner s={s} /></> : <nav className="tabs">{tabs.map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><TabIcon k={k === 'board' ? 'weak' : k} />{t}{k === 'arena' && live > 0 && <em>{live}</em>}</button>)}</nav>}
     {fx && <Blast s={s} fx={fx} close={() => setFx(null)} />}
     <Offline />
-    <Defs /><div className="grade" aria-hidden="true" />{display && <QrScreen s={s} />}
-    {sing && <Karaoke s={s} it={sing} hidden={!!vs || !!fight || (nav.page === 'arena' && nav.itemId !== sing.id)} />}
-    {vs && <Versus key={vs} s={s} id={vs} done={() => { const it = s.arena.find(a => a.id === vs); setVs(null); if (it && (it.power || it.players.length === 2)) setFight(vs); else go('arena', { itemId: vs }) }} />}
-    {fight && <Fight3D key={fight} s={s} id={fight} done={() => { setFight(null); go('arena', { itemId: fight }) }} />}
+    <Defs /><div className="grade" aria-hidden="true" />{display && <QrScreen s={s} busy={!!vs || !!fight || !!sing} />}
+    {sing && <Karaoke s={s} it={sing} hold={!!vs || !!fight} hidden={!!vs || !!fight || (nav.page === 'arena' && nav.itemId !== sing.id)} />}
+    {/* Følger det en 3D-kamp, blir sliden stående til kampen har tegnet sitt første bilde (ready), så skjermen aldri er svart imellom.
+        De to står da side om side en liten stund, så de må ha hver sin nøkkel selv om de gjelder samme battle */}
+    {vs && <Versus key={'vs' + vs} s={s} id={vs} done={() => { const it = s.arena.find(a => a.id === vs); if (it && it.status === 'active' && (it.power || it.players.length === 2)) setFight(vs); else { setVs(null); go('arena', { itemId: vs }) } }} />}
+    {fight && <Fight3D key={'kamp' + fight} s={s} id={fight} ready={() => setVs(v => v === fight ? null : v)} done={() => { setVs(v => v === fight ? null : v); setFight(null); if (s.arena.some(a => a.id === fight)) go('arena', { itemId: fight }) }} />}
   </>
 }
 
