@@ -119,6 +119,7 @@ export async function createFx(T, { r, scene, cam }) {
     }
   }
 
+  const DUST = { g: new T.Color('#a79fc4'), c: new T.Color('#e6e0f5') }
   const fx = {
     colour: id => K[id].g,
     // Figuren effektene skal feste seg til (vingene sitter på ryggen)
@@ -200,6 +201,13 @@ export async function createFx(T, { r, scene, cam }) {
       else if (k.type === 'smoke') smoke(p, k, 26 * big, { f: .34, s: 1.1 })
       else flame(p, k, 40 * big, .5 * big, { s: rnd(.6, 1.1), life: .8, f: .5 })
     },
+    // En kropp smeller i bakken
+    // k: hvor hardt
+    thud(p, k = 1) { const q = V(p.x, .1, p.z); wave(q, DUST, 2.6 * k, .45, .7 * k); smoke(q, DUST, 14, { f: .1, s: .7, drag: 2.5 }); parts.slice(-14).forEach(x => { const an = R() * TAU, v = rnd(1, 2.6); x.v.set(Math.cos(an) * v, rnd(.2, .7), Math.sin(an) * v) }) },
+    // Støv og gnister fra føttene til en som sklir
+    skid(p, dt) { for (let i = every(45, dt); i > 0; i--) smoke(V(p.x, .05, p.z), DUST, 1, { f: .12, s: rnd(.25, .5), life: .6 }); for (let i = every(40, dt); i > 0; i--) sparks(V(p.x, .06, p.z), { g: K.rev.g, c: K.rev.c }, 1, 2.6) },
+    // Blir borte eller dukker opp i en røyksky
+    poof(id, p) { const k = K[id], q = V(p.x, p.y + .9, p.z); smoke(q, k, 46, { f: .3, s: rnd(.7, 1), life: .8, drag: 3 }); parts.slice(-46).forEach(x => x.v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 4))); add({ t: 'puff', p: q, c: k.g, s: 2.4, grow: 2, tile: 0, life: .2, f: .9 }); sparks(q, k, 40, 4) },
     // To krefter møtes på midten og presser mot hverandre
     clash(ids, p) { ids.forEach(id => fx.hit(id, p, 1.7 / Math.sqrt(ids.length / 2))); add({ t: 'puff', p: p.clone(), c: new T.Color('#ffffff'), s: 5, grow: 4, tile: 0, life: .2, f: .8 }); wave(p, K[ids[0]], 9, 1.1, 1.6) },
     ember(p, c, s = .03, f = 2) { puff(p, s, c, f) },

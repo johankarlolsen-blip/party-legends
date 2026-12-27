@@ -7,6 +7,12 @@ export async function warmUp(fx, scene, models, max = 15) {
   await Promise.race([Promise.all(models.map(async m => (await m).userData.ready)), new Promise(f => setTimeout(f, max * 1000))])
   const off = []; scene.traverse(o => { if (!o.visible) { off.push(o); o.visible = true } })
   fx.warm(); off.forEach(o => { o.visible = false })
+  // Skjermkortet bygger ferdig i bakgrunnen etterpå. Vent til skjermen går jevnt igjen, ellers fryser scenen rett etter start
+  await Promise.race([new Promise(f => setTimeout(f, 3000)), new Promise(f => {
+    let prev = performance.now(), ok = 0
+    const tick = () => { const n = performance.now(); ok = n - prev < 30 ? ok + 1 : 0; prev = n; ok > 8 ? f() : requestAnimationFrame(tick) }
+    requestAnimationFrame(tick)
+  })])
 }
 
 // Jevn takt på alle skjermer: tegner hvert, annethvert eller tredjehvert skjermbilde, så avstanden mellom bildene alltid er lik (120 i sekundet på 240 og 360 Hz).
@@ -25,7 +31,7 @@ export function pacer(min = 6.9) {
 }
 
 // Gir en gruppe med føttene i origo. Figuren ser mot +Z. Plakaten står på samme sted, 2 m høy.
-// Bevegelser i figurfila: idle, guard, land, charge, shoot, throw, hit, fall, cheer.
+// Bevegelser i figurfila: idle, guard, land, cheer (intro), shoot, super, fall, getup, run (kamp).
 //   g.userData.play(navn, { loop, next, fade, nextFade, speed, at, t, end }): bytter mykt til bevegelsen, og går videre til next når den er ferdig
 //     at er startpunktet som andel av bevegelsen, t er det samme i sekunder, end er sekundet der den går videre til next før den er ferdig,
 //     hold strekker biten fra holdAt til end så den varer så mange sekunder (en stilling som holdes)
@@ -47,11 +53,12 @@ export async function heroModel(T, h, { loader, tex, dead = () => false } = {}) 
     a.play(); cur = a
   }
   // Hånda som peker lengst mot målet, i verden. Uten skjelett: et punkt foran brystet
-  const hands = []
-  g.userData.hand = (to, out) => {
+  const hands = [], feet = []
+  g.userData.hand = (to, out, foot) => {
     let best = -Infinity; const v = new T.Vector3(), dir = new T.Vector3().subVectors(to, g.getWorldPosition(new T.Vector3())).setY(0).normalize()
-    if (!hands.length) return g.getWorldPosition(out).addScaledVector(dir, .5).setY(1.25)
-    for (const b of hands) { b.getWorldPosition(v); const k = v.dot(dir) + v.y * .3; if (k > best) { best = k; out.copy(v) } }
+    const from = foot ? feet : hands
+    if (!from.length) return g.getWorldPosition(out).addScaledVector(dir, .5).setY(1.25)
+    for (const b of from) { b.getWorldPosition(v); const k = v.dot(dir) + v.y * .3; if (k > best) { best = k; out.copy(v) } }
     return out.addScaledVector(dir, .12)
   }
   // Ryggen midt mellom skuldrene, retningen mot venstre skulder, og retningen opp langs ryggraden. false uten skjelett
@@ -74,7 +81,7 @@ export async function heroModel(T, h, { loader, tex, dead = () => false } = {}) 
   if (st[h.id]?.state === 'done') loader.load(`/figures/${h.id}.glb?v=${st[h.id].ver || 0}`, gl => {
     if (dead()) { ok(); return }
     // Figuren beveger seg utenfor boksen den ble laget i, så den må ikke sorteres bort når boksen er utenfor bildet
-    gl.scene.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; if (/^hand_[lr]$/.test(o.name)) hands.push(o); if (/^(upperarm_[lr]|pelvis)$/.test(o.name)) bone[o.name] = o })
+    gl.scene.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; if (/^hand_[lr]$/.test(o.name)) hands.push(o); if (/^foot_[lr]$/.test(o.name)) feet.push(o); if (/^(upperarm_[lr]|pelvis)$/.test(o.name)) bone[o.name] = o })
     g.add(gl.scene)
     if (gl.animations.length) {
       clips = Object.fromEntries(gl.animations.map(a => [a.name, a])); mixer = new T.AnimationMixer(gl.scene)

@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 // Lyd på storskjermen. Nettleseren slipper ikke lyd ut før noen har trykket på siden,
 // så første trykk (også på Fullskjerm) låser opp. Lydene er fra Mixkit (gratis lisens), i public/sfx.
-const NAMES = ['whoosh-in', 'riser', 'impact', 'metal-hit', 'title-hit', 'crackle', 'sparks', 'lightning', 'whoosh-out', 'alarm', 'intro', ...['ki', 'plan', 'ign', 'chaos', 'wild', 'esc', 'rev'].map(h => 'land-' + h)]
+// Kampmusikken i kamp.mp3 er «Battle Theme A» fra OpenGameArt (CC0), klippet så smellene i fight3d.jsx treffer slaget (146 i minuttet).
+const NAMES = ['whoosh-in', 'riser', 'impact', 'metal-hit', 'title-hit', 'crackle', 'sparks', 'lightning', 'whoosh-out', 'alarm', 'intro', 'kamp', 'steg', 'opp', ...['ki', 'plan', 'ign', 'chaos', 'wild', 'esc', 'rev'].flatMap(h => ['land', 'lad', 'skudd', 'treff', 'fall', 'aura'].map(k => k + '-' + h))]
 let ctx = null, out = null, ready = false, loaded = false, busy = 0
 const buf = {}, peak = {}, subs = new Set()
 const emit = () => subs.forEach(f => f())
@@ -107,20 +108,38 @@ export function assembleSound(ids, hits, title, len) {
   return () => { const n = ctx.currentTime; bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(bus.gain.value, n); bus.gain.linearRampToValueAtTime(0, n + .25) }
 }
 
-// Lydsporet til 3D-kampen: opplading (riser), sus når skuddet flyr, smell når det treffer, og et stort sammenstøt til slutt.
+// Lydsporet til 3D-kampen. Hver helt har fire egne lyder: lad (slutter idet skuddet går), skudd, treff og fall.
+// FALL_AT: når fallyden starter etter treffet, tilpasset bevegelsen i fight3d.jsx
+const FALL_AT = { ki: 1.2, plan: .7, ign: .42, chaos: .03, wild: .3, esc: .33, rev: .5 }
+// RUN_AT: når han løper tilbake på plass, samme tall som run i fight3d.jsx. Escapist dukker opp der han sto og løper ikke.
+const RUN_AT = { ki: 1.93, plan: 1.93, ign: 1.12, chaos: 1.9, wild: 1.9, rev: 2.05 }
 export function fightSound({ a, b, c, fly, from, to, len }) {
   if (!ready || !ctx) return
   const t0 = ctx.currentTime + .03, bus = ctx.createGain(); bus.connect(out); busy = t0 + len
-  bus.gain.setValueAtTime(1, t0 + len - .8); bus.gain.linearRampToValueAtTime(0, t0 + len)
-  const shot = (id, at, pan, gain = 1) => {
-    play(bus, t0, 'whoosh-in', at + fly * .5, { gain: .3 * gain, pan, hit: true, rate: 1.2 })
-    play(bus, t0, 'land-' + id, at + fly - .02, { gain: .6 * gain, pan: -pan })
+  bus.gain.value = .8; bus.gain.setValueAtTime(.8, t0 + len - .8); bus.gain.linearRampToValueAtTime(0, t0 + len)
+  const lad = .9
+  const shot = (id, at, pan, k = 1, rate = 1) => {
+    play(bus, t0, 'lad-' + id, at - lad / rate, { gain: .55 * k, pan, rate })
+    play(bus, t0, 'skudd-' + id, at, { gain: .8 * k, pan: pan * .5, rate })
+    play(bus, t0, 'treff-' + id, at + fly - .01, { gain: 1.1 * k, pan: rate < 1 ? 0 : -pan, rate })
   }
-  play(bus, t0, 'riser', a, { gain: .2, hit: true, rate: 1.3 })
-  shot(from, a, -.4)
-  to.forEach((id, i) => shot(id, b + .12 * i, .4, i ? .6 : 1))
-  play(bus, t0, 'riser', c, { gain: .35, hit: true })
-  ;[from, ...to].forEach((id, i, l) => play(bus, t0, 'land-' + id, c + fly - .02, { gain: .85 / Math.sqrt(l.length), pan: i ? .3 : -.3 }))
-  play(bus, t0, 'title-hit', c + fly + .05, { gain: .35, hit: true })
+  // Kastes bakover med et sus, faller, reiser seg og løper tilbake
+  const fall = (id, at, pan, k = 1) => {
+    play(bus, t0, 'whoosh-out', at + .22, { gain: .35 * k, pan, hit: true })
+    play(bus, t0, 'fall-' + id, at + (FALL_AT[id] || 0), { gain: .8 * k, pan })
+    if (!RUN_AT[id]) return
+    play(bus, t0, 'opp', at + RUN_AT[id] - .65, { gain: .7 * k, pan })
+    play(bus, t0, 'steg', at + RUN_AT[id], { gain: .9 * k, pan: pan * .6 })
+  }
+  // Kraften rundt heltene høres mens de står og måler hverandre
+  const aura = (id, at, pan, k = 1) => play(bus, t0, 'aura-' + id, at, { gain: .8 * k, pan })
+  const n = 1 / Math.sqrt(to.length)
+  play(bus, t0, 'kamp', 0, { gain: .8 })
+  for (const at of [0, a + fly + 1.5, b + fly + 1.4, c + fly + 1.2]) { aura(from, at, -.5); to.forEach((id, i) => aura(id, at + .15 * i, .5, n)) }
+  shot(from, a, -.4); to.forEach((id, i) => fall(id, a + fly + .14 * i, .4, n))
+  to.forEach((id, i) => shot(id, b + .12 * i, .4, n)); fall(from, b + fly, -.4)
+  // Det store sammenstøtet: alles krefter på en gang, dypere enn før
+  ;[from, ...to].forEach((id, i) => { shot(id, c, i ? .3 : -.3, i ? n : 1, .8); fall(id, c + fly, i ? .5 : -.5, .7 * (i ? n : 1)) })
+  play(bus, t0, 'title-hit', c + fly + .02, { gain: .4, hit: true })
   return () => { const m = ctx.currentTime; bus.gain.cancelScheduledValues(m); bus.gain.setValueAtTime(bus.gain.value, m); bus.gain.linearRampToValueAtTime(0, m + .25) }
 }
