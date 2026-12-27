@@ -41,7 +41,7 @@ export default function Fight3D({ s, id, done }) {
       // Plassering: utfordreren til venstre, motstanderne til høyre, vendt mot hverandre på skrå
       const side = async (h, x, z, face) => {
         const g = await heroModel(T, h, { loader, tex, dead: () => dead })
-        g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.userData.play('guard', { loop: true })
+        fx.follow(h.id, g); g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.userData.play('guard', { loop: true })
         const col = fx.colour(h.id), rim = new T.PointLight(col, 10, 6, 2); rim.position.set(x - Math.sign(x) * 1.2, 1.8, z - 1); scene.add(rim)
         const flash = new T.PointLight(col, 0, 8, 2); flash.position.set(x * .55, 2, z + 2); scene.add(flash)
         return { h, g, x, z, home: x, face, flash, hand: new T.Vector3(), col, knock: 0, kv: 0, tilt: 0 }

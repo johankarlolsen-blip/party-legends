@@ -7,18 +7,19 @@ import './assemble.css'
 
 // Intro før QR-koden: heltene slår ned fra himmelen én og én, i hver sin farge, og står til slutt i ring
 // mens kameraet går rundt dem. Helter med ferdig 3D-figur vises i 3D, de andre som plakat til figuren er klar.
-const START = 1.6, GAP = 2.15, FALL = .45, R = 3.4
+// GAP er tiden hver helt får, og er tilpasset taktene i musikken. SHOW: når han viser sin egen bevegelse etter landingen
+const START = 1.6, GAP = 3.925, SHOW = 1.45, FALL = .45, R = 3.4
 // Landingen starter så lenge før nedslaget at foten treffer bakken akkurat da
 const LAND = .45
 // Hver helt kommer inn på sin måte (bevegelsene ligger i figurfilene). hit: sekundet i bevegelsen der han treffer bakken,
-// speed: farten, end: når han går over i hvilestillingen, fade: hvor lang overgangen er, rise: kommer opp av bakken i stedet for ned fra himmelen
+// speed: farten, end: når han går over i hvilestillingen, hold: hvor lenge han blir i nedslaget, fade: hvor lang overgangen er, rise: kommer opp av bakken i stedet for ned fra himmelen
 const ENTRY = {
-  ki: { hit: .4, speed: .8, end: 1.1, fade: .9 }, plan: { hit: .6, fade: .55 }, ign: { hit: .8, speed: 1.05, fade: .4 }, chaos: { hit: .7, end: 1.7, fade: .55 },
-  wild: { hit: 1.65, fade: .4 }, esc: { hit: .1, speed: .8, fade: .5 }, rev: { hit: 1.55, speed: 1.3, end: 3.05, fade: .5, rise: true },
+  ki: { hit: .4, speed: .8, end: 1.1, fade: .9 }, plan: { hit: .6, fade: .55 }, ign: { hit: .8, speed: 1.05, fade: .4 }, chaos: { hit: .7, end: .78, hold: .5, fade: .7 },
+  wild: { hit: 1.65, fade: .4 }, esc: { hit: .1, speed: .8, fade: .5 }, rev: { hit: 1.55, speed: 1.3, end: 3.05, fade: .5, show: 2, rise: true },
 }
 // Tittelen kommer på siste akkord i musikken
 const TITLE = .95
-export const introLength = n => START + GAP * (n - 1) + 1.4 + 6.5
+export const introLength = n => START + GAP * n - .75 + 6.5
 
 export default function Assemble({ s, onDone }) {
   const ref = useRef(), [cur, setCur] = useState(-1), [title, setTitle] = useState(false), [out, setOut] = useState(false), sound = useSoundReady()
@@ -62,7 +63,7 @@ export default function Assemble({ s, onDone }) {
         // Godt foran og over: heltene lander på kne, og et lys nær hodet brenner ut ansiktet
         const flash = new THREE.PointLight(col, 0, 9, 2); flash.position.copy(dir).multiplyScalar(R + 2.1).setY(2.3); scene.add(flash)
         const slot = { h, a, dir, g, rim, flash, at: START + i * GAP, hit: false, m: null }
-        slot.load = heroModel(THREE, h, { loader, tex, dead: () => dead }).then(m => { slot.m = m; g.add(m); return m })
+        slot.load = heroModel(THREE, h, { loader, tex, dead: () => dead }).then(m => { slot.m = m; g.add(m); fx.follow(h.id, m); return m })
         return slot
       })
 
@@ -74,7 +75,7 @@ export default function Assemble({ s, onDone }) {
       // Nettleseren slipper ikke ut lyd før noen har trykket, så introen venter på det og starter med lyd fra første sekund
       await soundReady()
       if (dead) return
-      const last = slots[slots.length - 1].at + 1.4, END = introLength(slots.length)
+      const last = slots[slots.length - 1].at + GAP - .75, END = introLength(slots.length)
       const stopSound = assembleSound(slots.map(x => x.h.id), slots.map(x => x.at), last + TITLE, END)
       const camPos = new THREE.Vector3(0, .5, 16), look = new THREE.Vector3(0, 1, 0), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3()
       let t0 = performance.now(), prev = t0, raf = 0, shake = 0, shown = -1, titled = false, ended = false
@@ -96,10 +97,11 @@ export default function Assemble({ s, onDone }) {
             const e = ENTRY[x.h.id] || ENTRY.plan, sp = e.speed || 1, lead = Math.min(LAND, e.hit / sp)
             // Først stillingen i lufta, så selve landingen, timet så den treffer bakken akkurat på nedslaget
             if (x.m && !x.air) { x.air = true; x.m.userData.play('land', { fade: 0, speed: .0001, t: Math.max(0, e.hit - LAND * sp) }) }
-            if (x.m && !x.landed && k > -lead) { x.landed = true; x.m.userData.play('land', { next: 'idle', fade: 0, nextFade: e.fade, speed: sp, t: e.hit + k * sp, end: e.end }) }
+            if (x.m && !x.landed && k > -lead) { x.landed = true; x.m.userData.play('land', { next: 'idle', fade: 0, nextFade: e.fade, speed: sp, t: e.hit + k * sp, end: e.end, hold: e.hold, holdAt: e.hit }) }
             x.g.position.y = k < 0 && !e.rise ? 14 * (1 - f * f) : 0
           }
           x.m?.userData.update(real)
+          if (x.m && !x.show && k > ((ENTRY[x.h.id] || ENTRY.plan).show || SHOW)) { x.show = true; x.m.userData.play('cheer', { next: 'idle', fade: .3 }) }
           if (x.m && !x.cheer && t > last + 1.2 + x.a * .08) { x.cheer = true; x.m.userData.play('cheer', { next: 'idle' }) }
           if (k >= 0 && !x.hit) { x.hit = true; x.rim.intensity = 10; shake = .45; x.flash.intensity = 22; fx.land(x.h.id, x.g.position) }
           if (x.hit) { x.flash.intensity = Math.max(4 + Math.random(), x.flash.intensity * Math.pow(.02, dt)); fx.aura(x.h.id, x.g.position, x.a, x.cheer && t < last + 3.4 ? 1.7 : 1) }
@@ -109,8 +111,8 @@ export default function Assemble({ s, onDone }) {
         // Kameraet: lavt sveip inn, så foran hver helt når han lander, til slutt en runde rundt hele gjengen
         if (t < START - .6) { wantPos.set(0, .45, 14 - t * 2); wantLook.set(0, .8, 0) }
         else if (t < last) {
-          const x = slots[Math.max(0, fi)], k = t - x.at, d = 4.6 - Math.min(.6, Math.max(0, k) * .4)
-          wantPos.copy(x.dir).multiplyScalar(R + d).setY(1.2).add(new THREE.Vector3(-x.dir.z, 0, x.dir.x).multiplyScalar(.8))
+          const x = slots[Math.max(0, fi)], k = t - x.at, d = 4.6 - Math.min(.7, Math.max(0, k) * .4)
+          wantPos.copy(x.dir).multiplyScalar(R + d).setY(1.2).add(new THREE.Vector3(-x.dir.z, 0, x.dir.x).multiplyScalar(.95 - Math.max(0, k) * .6))
           wantLook.copy(x.dir).multiplyScalar(R).setY(k < 0 ? 2.4 : 1.05)
         } else {
           const k = t - last, an = slots[slots.length - 1].a + k * .62, rr = 7 + Math.min(4, k * 1.3)

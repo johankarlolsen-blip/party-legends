@@ -103,19 +103,26 @@ export async function createFx(T, { r, scene, cam }) {
   const every = (rate, dt) => { const n = rate * dt; return Math.floor(n) + (R() < n % 1 ? 1 : 0) }
 
   const boost = new Map(); let t = 0, dt = 0
-  // Føniksvinger av ild, i planet på tvers av retningen helten ser
-  const wings = (p, face, k, f, y = 1.35) => {
-    const sx = Math.cos(face), sz = -Math.sin(face), bx = -Math.sin(face) * .22, bz = -Math.cos(face) * .22, flap = Math.sin(t * 5) * .12
+  // Føniksvinger av ild, festet til ryggen: de følger kroppen, ligger foldet mens han er bøyd og slår ut når han reiser seg
+  const backs = new Map(), wP = V(), wR = V(), wU = V(0, 1, 0), wN = V(); let open = 0
+  const wings = (id, p, face, k, f) => {
+    const has = backs.get(id)?.userData.back?.(wP, wR, wU), lift = has ? wU.y : 1
+    if (!has) { wP.set(p.x, p.y + 1.35, p.z); wR.set(Math.cos(face), 0, -Math.sin(face)); wU.set(0, 1, 0) }
+    wU.y += .5; wU.normalize(); wN.crossVectors(wR, wU).normalize(); wR.crossVectors(wU, wN); wP.addScaledVector(wN, -.14)
+    const want = Math.min(1, Math.max(0, (lift - .3) / .55)); open += (want - open) * (1 - Math.exp(-dt * 7))
+    const flap = Math.sin(t * 5) * .12, size = (.45 + .55 * open) * (.5 + .5 * Math.min(1, f))
     for (const m of [-1, 1]) for (let i = 0; i < 9; i++) {
-      const an = -.35 + i * .17 + flap, L = (1.75 - Math.abs(i - 5) * .13) * (.5 + .5 * Math.min(1, f)), pts = []
-      for (let j = 0; j <= 9; j++) { const u = j / 9, o = (.1 + .9 * u) * L, h = Math.sin(an) * o + Math.sin(u * Math.PI) * .22 + Math.sin(t * 7 + i + u * 5) * .035 * u, w = Math.cos(an) * o * m; pts.push(V(p.x + bx * (1 + u) + sx * w, p.y + y + h, p.z + bz * (1 + u) + sz * w)) }
-      ribbon(pts, .62, k.g, .3 * f * rnd(.85, 1.1), 2); ribbon(pts, .26, k.g, .55 * f, 2); ribbon(pts, .05, k.c, .5 * f, 2)
-      if (R() < 7 * dt * f) flame(pts[3 + Math.floor(R() * 6)], k, 1, .05, { f: .5, s: rnd(.25, .45) })
+      const an = (-.35 + i * .17) * (.35 + .65 * open) - (1 - open) * .75 + flap * (.3 + .7 * open), L = (1.75 - Math.abs(i - 5) * .13) * size, pts = []
+      for (let j = 0; j <= 9; j++) { const u = j / 9, o = (.03 + .97 * u) * L, h = Math.sin(an) * o + Math.sin(u * Math.PI) * .22 * size + Math.sin(t * 7 + i + u * 5) * .035 * u, w = Math.cos(an) * o * m; pts.push(wP.clone().addScaledVector(wR, w).addScaledVector(wU, h).addScaledVector(wN, -.2 * u)) }
+      ribbon(pts, .62 * size, k.g, .3 * f * rnd(.85, 1.1), 2); ribbon(pts, .26 * size, k.g, .55 * f, 2); ribbon(pts, .05, k.c, .5 * f, 2)
+      if (R() < 7 * dt * f * open) flame(pts[3 + Math.floor(R() * 6)], k, 1, .05, { f: .5, s: rnd(.25, .45) })
     }
   }
 
   const fx = {
     colour: id => K[id].g,
+    // Figuren effektene skal feste seg til (vingene sitter på ryggen)
+    follow(id, model) { backs.set(id, model) },
     begin(step, now, face = 0) { dt = Math.min(step, .05); t = now; cam.updateMatrixWorld(); right.setFromMatrixColumn(cam.matrixWorld, 0); up.setFromMatrixColumn(cam.matrixWorld, 1); for (const [i, v] of boost) boost.set(i, v * Math.pow(.18, dt)) },
     boost(id, v) { boost.set(id, Math.max(boost.get(id) || 0, v)) },
     // Kraften som lever rundt helten hele tiden. level 1 = rolig, mer ved opplading og landing
@@ -146,7 +153,7 @@ export async function createFx(T, { r, scene, cam }) {
       } else {
         for (let i = every(34 * L, dt); i > 0; i--) add({ t: 'spark', p: at(R() * TAU, rnd(0, .8), rnd(.25, .6)), v: V(rnd(-.4, .4), rnd(1, 2.6), rnd(-.4, .4)), c: R() < .5 ? k.c : k.g, s: rnd(.012, .03), life: rnd(.5, 1.1), f: 4 })
         for (let i = every(20 * L, dt); i > 0; i--) flame(at(R() * TAU, 0, rnd(.35, .55)), k, 1, .04, { f: .45 })
-        wings(p, face, k, .28 + .55 * Math.max(0, L - 1))
+        wings(id, p, face, k, .28 + .55 * Math.max(0, L - 1))
       }
     },
     // På vei ned fra himmelen: kraften trekker en hale etter seg. k går fra 0 til 1
@@ -157,7 +164,7 @@ export async function createFx(T, { r, scene, cam }) {
       else if (k.type === 'clock') { for (let i = 0; i < 6; i++) dialAt(i % 2 === 0, V(p.x, p.y + .3 + i * 1.3, p.z), 1.8 + i * .28, i % 2 ? k.c : k.g, 1.3 * (1 - i / 7), -Math.PI / 2, 0, t * (i % 2 ? 4 : -4) + i); ribbon([c, top], .5, k.g, .7); ribbon([c, top], .09, k.c, 3) }
       else if (k.type === 'cards') { for (let i = every(110, dt); i > 0; i--) deck(V(p.x + rnd(-.6, .6), p.y + rnd(1, 3.5), p.z + rnd(-.6, .6)), 1, 1, { v: V(rnd(-1, 1), rnd(-6, -1), rnd(-1, 1)), life: .9 }); ribbon([c, top], .3, k.g, .6) }
       else if (k.type === 'smoke') { for (let i = every(90, dt); i > 0; i--) smoke(V(p.x, p.y + rnd(.5, 4), p.z), k, 1, { f: .3, s: rnd(.7, 1.3) }); for (let j = 0; j < 5; j++) { const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12, an = j * TAU / 5 + u * 7 + t * 6; pts.push(V(p.x + Math.cos(an) * (.35 + u * .4), p.y + .5 + u * 7, p.z + Math.sin(an) * (.35 + u * .4))) } ribbon(pts, .3, k.g, .5); ribbon(pts, .06, k.c, .7) } }
-      else { for (let i = every(200, dt); i > 0; i--) flame(V(p.x, p.y + rnd(.8, 3), p.z), k, 1, .35, { s: rnd(.4, .9), f: .3, life: rnd(.2, .4) }); sparks(V(p.x, p.y + 2, p.z), k, every(140, dt), 2.5); wings(p, 0, k, 1.4) }
+      else { for (let i = every(200, dt); i > 0; i--) flame(V(p.x, p.y + rnd(.8, 3), p.z), k, 1, .35, { s: rnd(.4, .9), f: .3, life: rnd(.2, .4) }); sparks(V(p.x, p.y + 2, p.z), k, every(140, dt), 2.5); }
     },
     // Nedslaget
     land(id, p) {
