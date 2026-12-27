@@ -33,6 +33,9 @@
 .glass{fill:none;stroke:none;width:92px;height:126px;filter:drop-shadow(0 10px 14px #000b)}
 .glass.on{filter:drop-shadow(0 0 16px #f5c451aa) drop-shadow(0 10px 14px #000b)}
 .glasses b{display:block;margin-top:8px;font:800 italic 20px/1 var(--head);text-transform:uppercase;letter-spacing:.02em}
+/* Tre glass står tettere, så de får plass på en smal mobil */
+.glasses.three{gap:18px}
+@media (max-width:359px){.glasses.three{gap:8px}.glasses.three .glass{width:78px;height:107px}}
 .wheel>.glass{width:64px;height:88px;left:calc(50% - 32px);top:calc(50% - 44px)}
 
 /* ---------- Spillebord: grønn filt med gullkant der kortene og terningene ligger ---------- */

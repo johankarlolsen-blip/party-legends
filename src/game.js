@@ -124,9 +124,12 @@ export const busy = s => { const it = activeItems(s)[0]; return it ? `${actName(
 // To mot to-aktiviteter med en taper. Har de ingen egen straff, tar taperen en shot.
 export const isDuel = it => it.players.length === 2 && it.stake && [...DUELS, 'bluff'].includes(it.type)
 export const touchable = (s, id) => activeItems(s).filter(it => canTouch(it, id))
+// En oppgave fra forrige gang kraften ble brukt, som ennå ikke er gjort eller byttet. Vipps-krav teller ikke: dem slipper Escapist unna ved å bruke kraften igjen
+export const owes = (s, id, now) => s.weak.some(w => w.heroId === id && w.own && w.task && !w.vipps && w.until > now)
 // Hvorfor kraften ikke kan brukes nå (tom streng = klar)
 export function blocked(s, id, now) {
   if (!ready(hero(s, id), now)) return 'Superkraften lades.'
+  if (owes(s, id, now)) return 'Gjør svakheten din først.'
   return ''
 }
 

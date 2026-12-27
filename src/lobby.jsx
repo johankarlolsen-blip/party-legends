@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { startHost, stopHost, commit, join, leave, useNet, myHero } from './store.js'
-import { hero, nm, EXTRA } from './game.js'
+import { hero, nm, EXTRA, weakList } from './game.js'
 import { Face, Btn } from './ui.jsx'
 import { shrink } from './pages.jsx'
 import './lobby.css'
@@ -40,7 +40,7 @@ export function Join({ s }) {
   const net = useNet(), [pick, setPick] = useState(''), [name, setName] = useState(''), h = pick && hero(s, pick)
   if (!net.ready) return <div className="empty joinwait"><h1>Party Legends</h1><p>{net.error === 'missing' ? 'Finner ikke spillet. Sjekk at storskjermen er på, og skann koden på nytt.' : net.ok ? 'Kobler til storskjermen …' : 'Får ikke kontakt. Sjekk nettet, så prøver vi igjen.'}</p></div>
   if (h && !s.claims[pick]) return <div className="join" style={{ '--c': h.color }}><header className="head"><button className="backbtn" aria-label="Tilbake" onClick={() => setPick('')}>‹</button><h1>{h.name}</h1></header>
-    <div className="bigart"><Face h={h} /></div><p className="joindesc"><b>{h.power}{EXTRA[pick] && ` og ${EXTRA[pick].name}`}</b>{h.desc}</p><p className="joindesc weakd"><b>Svakhet</b>{h.weakness}</p>
+    <div className="bigart"><Face h={h} /></div><p className="joindesc"><b>{h.power}{EXTRA[pick] && ` og ${EXTRA[pick].name}`}</b>{h.desc}</p>{weakList(h).length > 1 ? <><p className="joindesc weakd"><b>Svakheter</b>Hver gang du bruker kraften, kommer neste trinn. Det svir mer og mer.</p><ol className="wlist">{weakList(h).map((w, i) => <li key={i}><b>{w.t}</b></li>)}</ol></> : <p className="joindesc weakd"><b>Svakhet</b>{h.weakness}</p>}
     <label className="field">Hva heter du?<input value={name} maxLength={24} autoComplete="given-name" placeholder={h.player || 'Navnet ditt'} onChange={e => setName(e.target.value)} /></label>
     <button className="activate" onClick={() => join(pick, name.trim())}>Bli {nm(s, pick)}</button></div>
   return <div className="join"><header className="title"><h1>Party Legends</h1><p>Hvem er du?</p></header><h2 className="sec">Spiller</h2>{s.heroes.map(x => { const t = s.claims[x.id]; return <button key={x.id} className="joinrow" disabled={!!t} style={{ '--c': x.color }} onClick={() => { setPick(x.id); window.scrollTo(0, 0) }}><span className="chipface"><Face h={x} /></span><span><strong>{nm(s, x.id)}</strong>{t ? `Opptatt${x.player ? ' av ' + x.player : ''}` : x.power}</span></button> })}

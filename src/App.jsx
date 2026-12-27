@@ -28,7 +28,7 @@ const { hero, act, actName } = G
 
 export default function App() {
   const s = useGame(), net = useNet(), guest = net.mode === 'guest', display = net.mode === 'host', me = myHero(s), admin = isAdmin(s), [nav, setNav] = useState({ page: 'home' }), [fx, setFx] = useState(null)
-  useEffect(() => { if (!guest && s.heroes[0].gen !== 2) commit(G.upgrade); else if (!guest && s.heroes.some(h => /grytehansker/.test(h.weakness))) commit(G.mittens) }, [guest, s.heroes[0].gen])
+  useEffect(() => { if (!guest && s.heroes[0].gen !== G.GEN) commit(G.upgrade); else if (!guest && s.heroes.some(h => /grytehansker/.test(h.weakness))) commit(G.mittens) }, [guest, s.heroes[0].gen])
   const go = (page, o = {}) => { setNav({ page, ...o }); window.scrollTo(0, 0) }
   // Storskjermen: når en battle starter fra en mobil, vises battle-sliden og så arenaen
   const seen = useRef(null), [vs, setVs] = useState(null), [fight, setFight] = useState(null)

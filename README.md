@@ -18,4 +18,5 @@ React (Vite) med én Vercel-funksjon, `api/room.js`, som lar mobilene snakke med
 - `src/store.js`: lagring og kobling mellom PC og mobiler
 - `src/*.css`: utseendet
 
-Svakheter skilles med ` → ` og brukes i rekkefølge.
+Svakheter skilles med ` → ` og brukes i rekkefølge, fra mild til hard: det skal svi mer for hver gang kraften brukes. Etter den siste blir helten stående der.
+En oppgave må være gjort (eller byttet, og det koster en shot) før kraften kan brukes igjen. Endres kreftene eller svakhetene, økes `GEN` i `src/powers.js`, så lagrede spill får de nye.
