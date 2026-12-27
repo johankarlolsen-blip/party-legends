@@ -13,13 +13,20 @@ body:has(.qrscreen) .displayfull{right:90px;top:calc(env(safe-area-inset-top) + 
 @keyframes qrbolt{0%,9%{opacity:0;transform:none}10%{opacity:1}16%{opacity:1;transform:translateX(calc(52vw*var(--m,1))) scale(1.8)}17%,100%{opacity:0;transform:translateX(calc(52vw*var(--m,1)))}}
 @keyframes qrhit{0%,15%{opacity:0;transform:scale(.2)}16%{opacity:1;transform:scale(1.1) rotate(12deg)}21%{opacity:.85;transform:scale(.9) rotate(24deg)}24%,100%{opacity:0;transform:scale(.3)}}
 @keyframes qrpop{50%{transform:scale(1.2)}}
-@media (max-width:1000px),(max-aspect-ratio:13/10){.qrduel{display:none}}
+/* 3D-heltene på hver side av QR-koden (qrheroes.jsx): scenen fyller hele skjermen bak midtfeltet, og navnene står under hver helt. --gw er bredden på feltet ved siden av midten */
+.qrheroes{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity .8s;pointer-events:none}.qrheroes.on{opacity:1}
+.qrheroes canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.qrname{position:absolute;bottom:3.4vh;width:var(--gw,30vw);display:grid;gap:.5vh;justify-items:center;text-align:center;animation:qrname .7s cubic-bezier(.2,1,.3,1) backwards;transition:opacity .45s}.qrname.l{left:0;animation-delay:.9s}.qrname.r{right:0;animation-delay:1.7s}.qrname.out{opacity:0}
+.qrname b{font:800 italic clamp(20px,min(5vh,calc(var(--gw,30vw)/6.5)),68px)/.92 var(--head);text-transform:uppercase;color:#fff;text-shadow:0 0 26px var(--c),0 3px 0 #000}
+.qrname span{font:600 clamp(14px,2.2vh,28px)/1 var(--head);color:var(--c);letter-spacing:.04em;text-shadow:0 2px 0 #000}.qrname em{font:italic 500 clamp(12px,1.9vh,22px)/1.1 Saira,system-ui,sans-serif;color:#d8d2ea;text-shadow:0 1px 0 #000}
+@keyframes qrname{from{opacity:0;transform:translateY(2.5vh) skewX(-10deg)}}
+@media (max-width:1000px),(max-aspect-ratio:13/10){.qrduel,.qrheroes{display:none}}
 .nr{font-weight:700;color:var(--gold)}
 button.joincorner{border-top:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 /* Når en kamp er avgjort: taperen går i bakken, vinneren jubler */
 .castp.lost{animation:castko .9s .2s cubic-bezier(.3,.1,.5,1) both}.castp.won{animation:castwin .45s ease-in-out .9s 6 alternate}
 @keyframes castko{0%{transform:none}30%{transform:translateY(-22%) rotate(14deg)}65%{transform:translateY(10%) rotate(24deg)}80%{transform:translateY(4%) rotate(17deg)}100%{transform:translateY(8%) rotate(20deg)}}@keyframes castwin{to{transform:translateY(-8%) scale(1.04)}}
-@media (prefers-reduced-motion:reduce){.qrcard,.qrbolt,.qrhit,.castp.won{animation:none}}
+@media (prefers-reduced-motion:reduce){.qrcard,.qrbolt,.qrhit,.castp.won,.qrname{animation:none}}
 /* Arenaen på storskjermen: ingen tomme rader over innholdet, og sju spillere får plass */
 @media (min-width:900px){#root .display .arena{row-gap:0}#root .display .arena>*:not(.arenahead)+*{margin-top:14px}#root .display.p-arena .deal-list:has(li:nth-child(5)){grid-template-columns:1fr 1fr}}
 @media (min-width:1700px) and (min-height:950px){#root .display .arena{min-height:calc((100vh - 150px)/1.365)}}

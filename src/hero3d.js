@@ -40,6 +40,18 @@ export async function warmUp(fx, scene, models, max = 15, dead = () => false) {
   over = true
 }
 
+// Skygger på gulvet, så heltene står støtt og ikke ser ut til å sveve. light: lyset som kaster dem. w/d: bredden og dybden (sett fra lyset) på området
+// heltene rører seg i, i meter: jo mindre, jo skarpere skygge. Gulvet i scenene er for det meste bare lys (additivt) og kan ikke bli mørkere selv,
+// så skyggen legges på en egen gjennomsiktig flate rett over det. dark: hvor mørk den er. Gir flata
+export const shadows = (T, r, scene, light, { w = 14, d = 10, dark = .5 } = {}) => {
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap
+  light.castShadow = true; const s = light.shadow, c = s.camera
+  c.left = -w / 2; c.right = w / 2; c.top = d / 2; c.bottom = -d / 2; c.near = .5; c.far = 45; c.updateProjectionMatrix()
+  s.mapSize.set(2048, 2048); s.radius = 3.5; s.bias = -.0004; s.normalBias = .03
+  const m = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ color: '#030208', opacity: dark, depthWrite: false }))
+  m.rotation.x = -Math.PI / 2; m.position.y = .006; m.receiveShadow = true; m.renderOrder = -.5; scene.add(m); return m
+}
+
 // Jevn takt på alle skjermer: tegner hvert, annethvert eller tredjehvert skjermbilde, så avstanden mellom bildene alltid er lik (120 i sekundet på 240 og 360 Hz).
 // Så skarpt scenen tegnes: aldri mer enn 1,75 ganger skjermens punkter, og aldri flere enn 3,7 millioner i alt.
 // En 4K-skjerm tegnes da som 2560 x 1440 og skaleres opp, i stedet for at skjermkortet må fylle fire ganger så mange punkter
@@ -66,11 +78,13 @@ export function pacer(min = 6.9) {
 }
 
 // Gir en gruppe med føttene i origo. Figuren ser mot +Z. Plakaten står på samme sted, 2 m høy.
-// Bevegelser i figurfila: idle, guard, land, cheer (intro), shoot, super, fall, getup, run (kamp).
+// Bevegelser i figurfila: idle, guard, land, cheer (intro), shoot, super, fall, getup, run (kamp),
+//   og wave, taunt, dance, special (hver helt sin egen), block, hit, power, victory, dodge (QR-skjermen og kampen).
 //   g.userData.play(navn, { loop, next, fade, nextFade, speed, at, t, end }): bytter mykt til bevegelsen, og går videre til next når den er ferdig
 //     at er startpunktet som andel av bevegelsen, t er det samme i sekunder, end er sekundet der den går videre til next før den er ferdig,
 //     hold strekker biten fra holdAt til end så den varer så mange sekunder (en stilling som holdes)
 //   g.userData.weight(navn): hvor mye av stillingen akkurat nå som kommer fra den bevegelsen (0 til 1)
+//   g.userData.length(navn): hvor mange sekunder bevegelsen varer, 0 hvis figuren ikke har den (eldre figurfiler og plakater)
 //   g.userData.ready: løftet innfris når figuren eller plakaten er på plass
 //   g.userData.update(dt): må kalles hvert bilde
 // Alle er trygge å kalle før figuren er lastet, og på plakater (da skjer ingenting).
@@ -114,6 +128,7 @@ export async function heroModel(T, h, { loader, tex, dead = () => false, floor =
   }
   let ok; g.userData.ready = new Promise(r => { ok = r })
   g.userData.weight = name => mixer && clips[name] ? mix.get(mixer.clipAction(clips[name]))?.w || 0 : 0
+  g.userData.length = name => clips[name]?.duration || 0
   g.userData.play = play; g.userData.update = dt => {
     for (const [x, m] of mix) { m.w = Math.min(1, Math.max(0, m.w + m.v * dt)); x.weight = m.w; if (m.w <= 0 && x !== cur) { x.stop(); mix.delete(x) } }
     mixer?.update(dt); if (cur?.userHold && cur.time >= cur.userHoldAt) { cur.timeScale = (cur.userEnd - cur.userHoldAt) / cur.userHold; cur.userHold = 0 }
@@ -131,6 +146,8 @@ export async function heroModel(T, h, { loader, tex, dead = () => false, floor =
     gl.scene.traverse(o => {
       if (o.isSkinnedMesh) o.frustumCulled = false; if (/^hand_[lr]$/.test(o.name)) hands.push(o); if (/^foot_[lr]$/.test(o.name)) feet.push(o); if (/^(upperarm_[lr]|pelvis)$/.test(o.name)) bone[o.name] = o
       const m = o.material; if (!m) return
+      o.castShadow = true   // virker bare i scener som har slått på skygger (shadows under)
+      if (m.map) m.map.anisotropy = 4   // drakta holder seg skarp også der flaten ligger skrått mot kameraet
       // Den mørke flaten under armene får samme glans som de mørke feltene i drakta, så den ikke står som et svart hull
       if (m.name === 'Armhule') { m.specularIntensity = 1; m.roughness = .55 }
       // floor: det som havner under gulvet tegnes ikke (gulvet i kampen er bare lys og skjuler ingenting)

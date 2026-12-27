@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { nm } from './game.js'
-import { heroModel, pacer, warmUp, pixels, scrap } from './hero3d.js'
+import { heroModel, shadows, pacer, warmUp, pixels, scrap } from './hero3d.js'
 import { createFx, floor } from './fx3d.js'
 import { assembleSound, assembleNames, soundReady, useSoundReady } from './sound.js'
 import './assemble.css'
@@ -11,10 +11,10 @@ import './assemble.css'
 // FALL: så lenge fallet varer, DROP: høyden han kommer fra. Lavt og rolig nok til at han synes på vei ned. PASS: så lenge før neste nedslag kameraet flytter seg dit
 const START = 1.22, GAP = 2.783, SHOW = 1, FALL = .7, DROP = 6, PASS = .45, R = 3.4
 // Landingen starter så lenge før nedslaget at foten treffer bakken akkurat da
-const LAND = .45
+export const LAND = .45
 // Hver helt kommer inn på sin måte (bevegelsene ligger i figurfilene). hit: sekundet i bevegelsen der han treffer bakken,
 // speed: farten, end: når han går over i hvilestillingen, hold: hvor lenge han blir i nedslaget, fade: hvor lang overgangen er, rise: kommer opp av bakken i stedet for ned fra himmelen
-const ENTRY = {
+export const ENTRY = {
   ki: { hit: .4, speed: .8, end: 1.1, fade: .9 }, plan: { hit: .6, fade: .55 }, ign: { hit: .8, speed: 1.05, fade: .4 }, chaos: { hit: .7, end: 1.7, fade: .5, show: 99 },
   wild: { hit: 1.65, fade: .4 }, esc: { hit: .1, speed: .8, fade: .5 }, rev: { hit: 1.55, speed: 1.3, end: 3.05, fade: .5, show: 1.3, rise: true },
 }
@@ -50,7 +50,7 @@ export default function Assemble({ s, onDone }) {
       const pm = new THREE.PMREMGenerator(r); bin.push(() => pm.dispose()); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .45
       const cam = new THREE.PerspectiveCamera(38, 1, .1, 200)
       scene.add(new THREE.HemisphereLight('#b9b0ff', '#120a06', .35))
-      const key = new THREE.DirectionalLight('#fff0d8', 1.6); key.position.set(4, 9, 6); scene.add(key)
+      const key = new THREE.DirectionalLight('#fff0d8', 1.6); key.position.set(4, 9, 6); scene.add(key); shadows(THREE, r, scene, key, { w: 14, d: 16, dark: .6 })
 
       // Bakken: mørk og blank, med en ring av gull som tennes når alle står
       scene.add(floor(THREE))

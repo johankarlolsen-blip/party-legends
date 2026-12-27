@@ -40,8 +40,10 @@ export default function Auras() {
     const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0) }
     size(); addEventListener('resize', size)
     const parts = [], live = new Map()   // live: lyn som blinker noen bilder
+    // Snø som daler stille over storskjermen (Christmas Edition). x/y: plassen som del av skjermen, v: farten nedover, s: størrelsen, p: hvor den er i svaiingen
+    const snow = Array.from({ length: 46 }, () => ({ x: R(), y: R(), v: .03 + R() * .05, s: .8 + R() * 1.7, p: R() * 9 })); let last = 0
     const frame = now => {
-      raf = requestAnimationFrame(frame); if (document.hidden || document.querySelector('.assemble,.fight3d')) return
+      raf = requestAnimationFrame(frame); if (document.hidden || document.querySelector('.assemble,.fight3d,.qrscreen')) return
       const t = now / 1000
       g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round'
       for (const el of document.querySelectorAll('.hcard.up[data-hero]')) {
@@ -98,6 +100,8 @@ export default function Auras() {
         else { g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.s, 0, Math.PI * 2); g.fill() }
       }
       if (parts.length > 900) parts.splice(0, parts.length - 900)
+      const dt = Math.min(.05, (now - last) / 1000); last = now; g.fillStyle = '#eef2ff'
+      for (const o of snow) { o.y += o.v * dt; if (o.y > 1.02) { o.y = -.02; o.x = R() } g.globalAlpha = .16 + o.s * .14; g.beginPath(); g.arc((o.x + Math.sin(t * .45 + o.p) * .012) * W, o.y * H, o.s, 0, Math.PI * 2); g.fill() }
       g.globalAlpha = 1
     }
     raf = requestAnimationFrame(frame)

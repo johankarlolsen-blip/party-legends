@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { hero, nm, names, actName } from './game.js'
-import { heroModel, pacer, warmUp, pixels, scrap } from './hero3d.js'
+import { heroModel, shadows, pacer, warmUp, pixels, scrap } from './hero3d.js'
 import { createFx, floor } from './fx3d.js'
 import { fightSound } from './sound.js'
 import './fight3d.css'
@@ -13,7 +13,7 @@ const T_A = 1.7, T_B = 5.4, T_C = 9.92, FLY = .55
 // Hver helt har to egne angrep: shoot og super (det store til slutt). lead: sekunder fra bevegelsen starter til skuddet går,
 // t: hvor i bevegelsen den starter, foot: skuddet kommer fra foten, lift: så høyt svever han mens han lader opp,
 // high: så høyt når han i bevegelsen (kameraet gir plass), thud: han slår i gulvet idet skuddet går
-const MOVE = {
+export const MOVE = {
   ki: { shoot: { lead: .25, lift: .45, pre: 'idle', o: { fade: .25, holdAt: .1, end: .4, hold: .7 } }, super: { lead: 1.08, lift: .9, o: { t: .8, speed: 1.3 } } },
   plan: { shoot: { lead: .68 }, super: { lead: 1.18, o: { t: .1 } } },
   ign: { shoot: { lead: .43, foot: true }, super: { lead: .67 } },
@@ -71,7 +71,7 @@ export default function Fight3D({ s, id, done, ready }) {
       const scene = new T.Scene(); scene.background = new T.Color('#06050b'); scene.fog = new T.FogExp2('#06050b', .03); bin.push(() => scrap(scene))
       const pm = new T.PMREMGenerator(r); bin.push(() => pm.dispose()); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .6
       scene.add(new T.HemisphereLight('#cfc8ff', '#2a1e3a', .65))
-      const key = new T.DirectionalLight('#fff0d8', 1.8); key.position.set(0, 9, 7); scene.add(key)
+      const key = new T.DirectionalLight('#fff0d8', 1.8); key.position.set(0, 9, 7); scene.add(key); shadows(T, r, scene, key, { w: 26, d: 16 })
       const cam = new T.PerspectiveCamera(36, 1, .1, 200)
       const ground = floor(T); ground.material.color.set('#2b2644'); ground.material.blending = T.AdditiveBlending; ground.material.transparent = true; ground.renderOrder = -1; scene.add(ground)
       // Glød i heltens farge på veggen bak ham, så scenen ikke er svart og silhuetten synes. Tones ut i svart, så det ikke blir kanter
@@ -107,6 +107,8 @@ export default function Fight3D({ s, id, done, ready }) {
       const fire = (from, to, t0, big = 1, meet = false) => {
         const clip = meet ? 'super' : 'shoot', m = (MOVE[from.h.id] || MOVE.plan)[clip]
         if (m.pre) acts.push({ who: from, at: t0 - 1.1, clip: m.pre, pre: true, o: { loop: true, fade: .3 } })
+        // De andre lader opp (power) det siste sekundet før angrepet, så det synes at noe er på vei
+        else if (from.g.userData.length('power')) acts.push({ who: from, at: t0 - m.lead - .9, clip: 'power', pre: true, o: { loop: true, fade: .25 } })
         acts.push({ who: from, at: t0 - m.lead, clip, o: { fade: .18, ...m.o } })
         shots.push({ from, to, b: new T.Vector3(0, 1.3, from.z / 4), t0, big, meet, m, hit: false })
       }
@@ -134,6 +136,8 @@ export default function Fight3D({ s, id, done, ready }) {
       B.forEach((b, i) => fire(A, b, T_A + gap * i, n ** -.35))
       B.forEach((b, i) => fire(b, A, T_B + gap * i, .8))
       fire(A, B[0], T_C, 2, true); B.forEach(b => fire(b, A, T_C, 2 / Math.sqrt(n), true))
+      // Før første skudd erter de som blir utfordret (taunt), hver på sitt vis, helt til skuddet treffer dem
+      B.forEach((b, i) => { if (b.g.userData.length('taunt')) acts.push({ who: b, at: .2 + i * .12, clip: 'taunt', o: { fade: .3, nextFade: .3 } }) })
 
       // Én ting om gangen: samme bevegelse settes bare i gang én gang, også når utfordreren skyter på mange etter hverandre
       acts.sort((a, b) => a.at - b.at).forEach((x, i) => { x.done = acts.slice(0, i).some(y => !y.done && y.who === x.who && y.clip === x.clip && x.at - y.at < 1) })

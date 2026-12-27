@@ -58,7 +58,7 @@ export default function Stage() {
       size(); addEventListener('resize', size)
       let raf = 0, t0 = performance.now()
       const frame = now => {
-        raf = requestAnimationFrame(frame); if (document.hidden || document.querySelector('.assemble,.fight3d')) return
+        raf = requestAnimationFrame(frame); if (document.hidden || document.querySelector('.assemble,.fight3d,.qrscreen')) return
         const t = (now - t0) / 1000, p = gEmb.attributes.position.array
         for (let i = 0; i < N; i++) { p[i * 3 + 1] += speed[i]; p[i * 3] += Math.sin(t * .6 + i) * .008; if (p[i * 3 + 1] > 32) { p[i * 3 + 1] = -32; p[i * 3] = (Math.random() - .5) * 90 } }
         gEmb.attributes.position.needsUpdate = true
