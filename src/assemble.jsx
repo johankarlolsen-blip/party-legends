@@ -7,19 +7,19 @@ import './assemble.css'
 
 // Intro før QR-koden: heltene slår ned fra himmelen én og én, i hver sin farge, og står til slutt i ring
 // mens kameraet går rundt dem. Helter med ferdig 3D-figur vises i 3D, de andre som plakat til figuren er klar.
-// GAP er tiden hver helt får, og er tilpasset taktene i musikken. SHOW: når han viser sin egen bevegelse etter landingen
-const START = 1.6, GAP = 3.925, SHOW = 1.45, FALL = .45, R = 3.4
+// Sangen spilles rett gjennom én gang. GAP er tiden hver helt får: to takter i musikken, lagt så femte helt lander idet orkesteret slår inn (12.35 s). SHOW: når han viser sin egen bevegelse etter landingen
+const START = 1.22, GAP = 2.783, SHOW = 1, FALL = .45, R = 3.4
 // Landingen starter så lenge før nedslaget at foten treffer bakken akkurat da
 const LAND = .45
 // Hver helt kommer inn på sin måte (bevegelsene ligger i figurfilene). hit: sekundet i bevegelsen der han treffer bakken,
 // speed: farten, end: når han går over i hvilestillingen, hold: hvor lenge han blir i nedslaget, fade: hvor lang overgangen er, rise: kommer opp av bakken i stedet for ned fra himmelen
 const ENTRY = {
   ki: { hit: .4, speed: .8, end: 1.1, fade: .9 }, plan: { hit: .6, fade: .55 }, ign: { hit: .8, speed: 1.05, fade: .4 }, chaos: { hit: .7, end: .78, hold: .5, fade: .7 },
-  wild: { hit: 1.65, fade: .4 }, esc: { hit: .1, speed: .8, fade: .5 }, rev: { hit: 1.55, speed: 1.3, end: 3.05, fade: .5, show: 2, rise: true },
+  wild: { hit: 1.65, fade: .4 }, esc: { hit: .1, speed: .8, fade: .5 }, rev: { hit: 1.55, speed: 1.3, end: 3.05, fade: .5, show: 1.3, rise: true },
 }
 // Tittelen kommer på siste akkord i musikken
 const TITLE = .95
-export const introLength = n => START + GAP * n - .75 + 6.5
+export const introLength = n => START + GAP * n - .75 + 4.6
 
 export default function Assemble({ s, onDone }) {
   const ref = useRef(), [cur, setCur] = useState(-1), [title, setTitle] = useState(false), [out, setOut] = useState(false), sound = useSoundReady()

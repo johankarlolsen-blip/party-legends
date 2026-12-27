@@ -97,7 +97,7 @@ function weakNow() {
 }
 
 // Lydsporet til introen: musikken bærer, og hver helt har sin egen lyd (laget i kode) som ligger under den.
-// Musikken er public/sfx/intro.mp3, klippet så orkesteret slår inn på første landing og slutter på tittelen.
+// Musikken er public/sfx/intro.mp3: hele klippet spilt én gang. Orkesteret slår inn på femte landing, og siste akkord faller på tittelen.
 export function assembleSound(ids, hits, title, len) {
   if (!ready || !ctx) return
   const t0 = ctx.currentTime + .03, bus = ctx.createGain(); bus.connect(out); busy = t0 + len
