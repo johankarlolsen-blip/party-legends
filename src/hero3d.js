@@ -9,6 +9,21 @@ export async function warmUp(fx, scene, models, max = 15) {
   fx.warm(); off.forEach(o => { o.visible = false })
 }
 
+// Jevn takt på alle skjermer: tegner hvert, annethvert eller tredjehvert skjermbilde, så avstanden mellom bildene alltid er lik (120 i sekundet på 240 og 360 Hz).
+// Klarer ikke maskinen farten, går den ned et hakk og blir der, for jevnt er finere enn fort. Aldri under 60 i sekundet
+export function pacer(min = 6.9) {
+  let last = 0, per = 0, prev = -1e9, n = 0, late = 0
+  return now => {
+    const d = now - last; last = now
+    if (d > 1 && d < 40) per = per ? per + (Math.min(d, per * 1.5) - per) * .05 : d
+    const step = per * Math.ceil(min / per - .1), gap = now - prev
+    if (gap < step - per / 2) return false
+    prev = now; n++; if (gap > step * 1.4) late++
+    if (n === 90) { if (late > 18 && step + per < 17) min = step + per * .5; n = late = 0 }
+    return true
+  }
+}
+
 // Gir en gruppe med føttene i origo. Figuren ser mot +Z. Plakaten står på samme sted, 2 m høy.
 // Bevegelser i figurfila: idle, guard, land, charge, shoot, throw, hit, fall, cheer.
 //   g.userData.play(navn, { loop, next, fade, nextFade, speed, at, t, end }): bytter mykt til bevegelsen, og går videre til next når den er ferdig

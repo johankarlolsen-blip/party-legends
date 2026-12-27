@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { nm } from './game.js'
-import { heroModel, warmUp } from './hero3d.js'
+import { heroModel, pacer, warmUp } from './hero3d.js'
 import { createFx, floor } from './fx3d.js'
 import { assembleSound, soundReady, useSoundReady } from './sound.js'
 import './assemble.css'
@@ -79,9 +79,9 @@ export default function Assemble({ s, onDone }) {
       const stopSound = assembleSound(slots.map(x => x.h.id), slots.map(x => x.at), last + TITLE, END)
       const camPos = new THREE.Vector3(0, .5, 16), look = new THREE.Vector3(0, 1, 0), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3()
       let t0 = performance.now(), prev = t0, raf = 0, shake = 0, shown = -1, titled = false, ended = false
-      const frame = now => {
+      const due = pacer(), frame = now => {
         raf = requestAnimationFrame(frame)
-        if (now - prev < 12) return   // Høyst ca. 80 bilder i sekundet, ellers fylles skjermkortet opp og det hakker
+        if (!due(now)) return
         const t = (now - t0) / 1000, real = (now - prev) / 1000, dt = Math.min(.05, real); prev = now
         // Hvem er i fokus nå
         const i = slots.findIndex(x => t < x.at + GAP - .75)
@@ -138,7 +138,7 @@ export default function Assemble({ s, onDone }) {
   return <div className={'assemble' + (out ? ' out' : '')} role="dialog" aria-label="Intro">
     <canvas ref={ref} />
     {h && <div className="asname" key={h.id} style={{ '--c': h.color }}><b>{nm(s, h.id)}</b>{h.player && <span>{h.player}</span>}<em>{h.power}</em></div>}
-    {title && <div className="astitle"><h1>Party Legends</h1><p>Christmas Edition</p></div>}
+    <div className={'astitle' + (title ? ' on' : '')} aria-hidden={!title}><h1>Party Legends</h1><p>Christmas Edition</p></div>
     {!sound && <button className="asstart" autoFocus><h1>Party Legends</h1><p>Trykk hvor som helst for å starte</p></button>}
     <button className="asskip" onClick={onDone}>Hopp over</button>
   </div>

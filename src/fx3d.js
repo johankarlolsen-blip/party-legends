@@ -222,7 +222,7 @@ export async function createFx(T, { r, scene, cam }) {
       lines.flush(); puffs.flush(); dialPool.forEach(x => x.end()); cards.end()
     },
     // Tegner én av hver ting på forhånd, så ingenting hakker første gang det dukker opp
-    warm() { fx.begin(.001, 0); const o = V(0, 1, 0), q = V(1, 1, 0); for (const id in K) { fx.aura(id, o); fx.shot(id, o, q, .5); fx.hit(id, o) } for (let i = 0; i < 6; i++) cardAt(o, 0, 0, 0, i); fx.end(); composer.render(); bolts.length = parts.length = waves.length = 0; boost.clear() },
+    warm() { fx.begin(.001, 0); const o = V(0, 1, 0), q = V(1, 1, 0); for (const id in K) { fx.aura(id, o); fx.shot(id, o, q, .5); fx.hit(id, o) } for (let i = 0; i < 6; i++) cardAt(o, 0, 0, 0, i); fx.end(); const cull = []; scene.traverse(o => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false } }); composer.render(); cull.forEach(o => { o.frustumCulled = true }); bolts.length = parts.length = waves.length = 0; boost.clear() },
     size(w, h) { composer.setPixelRatio(r.getPixelRatio()); composer.setSize(w, h) },
     render() { composer.render() },
     dispose() { junk.forEach(x => x.dispose()); bloom.dispose(); composer.dispose() }

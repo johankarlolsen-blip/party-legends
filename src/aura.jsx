@@ -41,7 +41,7 @@ export default function Auras() {
     size(); addEventListener('resize', size)
     const parts = [], live = new Map()   // live: lyn som blinker noen bilder
     const frame = now => {
-      raf = requestAnimationFrame(frame); if (document.hidden) return
+      raf = requestAnimationFrame(frame); if (document.hidden || document.querySelector('.assemble,.fight3d')) return
       const t = now / 1000
       g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round'
       for (const el of document.querySelectorAll('.hcard.up[data-hero]')) {

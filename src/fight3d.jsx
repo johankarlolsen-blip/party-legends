@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { hero, nm, actName } from './game.js'
-import { heroModel, warmUp } from './hero3d.js'
+import { heroModel, pacer, warmUp } from './hero3d.js'
 import { createFx, floor } from './fx3d.js'
 import { fightSound } from './sound.js'
 import './fight3d.css'
@@ -75,9 +75,9 @@ export default function Fight3D({ s, id, done }) {
       acts.sort((a, b) => a.at - b.at).forEach((x, i) => { x.done = acts.slice(0, i).some(y => !y.done && y.who === x.who && y.clip === x.clip && x.at - y.at < .6) })
       const camPos = new T.Vector3(0, 1.8, 11), look = new T.Vector3(0, 1.1, 0), wp = new T.Vector3(), wl = new T.Vector3()
       let t0 = performance.now(), prev = t0, raf = 0, shake = 0, boom = false, ph = 0
-      const frame = now => {
+      const due = pacer(), frame = now => {
         raf = requestAnimationFrame(frame)
-        if (now - prev < 12) return   // Høyst ca. 80 bilder i sekundet, ellers fylles skjermkortet opp og det hakker
+        if (!due(now)) return
         const t = (now - t0) / 1000, real = (now - prev) / 1000, dt = Math.min(.05, real); prev = now
         for (const x of acts) if (!x.done && t >= x.at) { x.done = true; x.who.g.userData.play(x.clip, x.o) }
         for (const w of [A, ...B]) w.g.userData.update(real)

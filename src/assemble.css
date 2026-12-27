@@ -1,5 +1,5 @@
 /* Intro-scenen før QR-koden */
-.assemble{position:fixed;inset:0;z-index:30;background:#05040a;overflow:hidden;transition:opacity .9s}
+.assemble{position:fixed;inset:0;z-index:30;background:#05040a;overflow:hidden;transition:opacity .9s;will-change:opacity}
 .assemble.out{opacity:0}
 .assemble canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .asname{position:absolute;left:6vw;bottom:12vh;display:grid;gap:.6vh;text-align:left;animation:asname 3.4s cubic-bezier(.2,1,.3,1) both}
@@ -7,7 +7,9 @@
 .asname span{font:600 clamp(18px,2.6vh,32px)/1 var(--head);color:var(--c);letter-spacing:.04em}
 .asname em{font:italic 500 clamp(16px,2.2vh,26px)/1 var(--body,inherit);color:#d8d2ea}
 @keyframes asname{0%{opacity:0;transform:translateX(-12vw) skewX(-12deg)}10%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0;transform:translateX(3vw)}}
-.astitle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;animation:astitle .5s cubic-bezier(.2,1.4,.4,1) both}
+.astitle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;will-change:transform,opacity;opacity:.001}
+/* Tittelen ligger klar hele tiden, nesten usynlig, så bokstavene er ferdig tegnet når den smeller inn */
+.astitle.on{opacity:1;animation:astitle .5s cubic-bezier(.2,1.4,.4,1) both}
 .astitle h1{margin:0;font:800 italic clamp(70px,15vh,210px)/.9 var(--head);text-transform:uppercase;color:var(--gold);text-shadow:0 0 60px #f5b42a99,0 8px 0 #5a3405,0 14px 30px #000}
 .astitle p{margin:1vh 0 0;font:600 clamp(18px,3vh,40px)/1 var(--head);letter-spacing:.4em;text-transform:uppercase;color:#fff}
 @keyframes astitle{from{opacity:0;transform:scale(2.4)}}
@@ -21,3 +23,5 @@ body:has(.assemble) .displayfull{z-index:31;opacity:.35;transition:opacity .3s}b
 @keyframes asstart{from{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.asstart p{animation:none}}
 body:has(.asstart) .soundhint{display:none}
+/* Alt bak introen og kampen er dekket: tegnes ikke, så skjermkortet har hele kraften til scenen */
+body:has(.assemble) :is(main.display,.stage,.auras),body:has(.fight3d) :is(main.display,.stage,.auras){visibility:hidden}
