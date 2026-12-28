@@ -5,20 +5,23 @@ import { stack, SHOT_PAUSE, TWISTS, MAX } from './penalty.js'
 // Hver helt har en stige med svakheter, skilt med pil. Hver gang kraften brukes, kommer neste trinn, og det skal svi mer og mer.
 // Etter det siste trinnet blir helten stående der
 const SEP = ' → '
-// De to som spiller om shoten, har svakheten i selve spillet. Der vokser risikoen på samme måte, opp til det den var før:
+// Wild Card og Chaos King spiller om shoten. Wild Card har svakheten i selve spillet, og der vokser risikoen:
 // første og andre gang, tredje og fjerde, og fra den femte.
 // WILD: terningkastene som slår tilbake på den som brukte kraften (bad), og hvor mange shots det gir (n). glassesAt: så mange glass, alltid ett med vann
 const WILD = [{ bad: [1], n: 1 }, { bad: [1, 3], n: 1 }, { bad: [1, 3], n: 2 }]
-export const wildAt = step => WILD[Math.min(2, step >> 1)], glassesAt = step => step < 2 ? 3 : 2
+export const wildAt = step => WILD[Math.min(2, step >> 1)], glassesAt = step => step < 4 ? 3 : 2
+// Chaos King: de to første trinnene er en oppgave han alltid må gjøre, og da slipper han shoten hvis personen velger vann. Fra det tredje må han ta den selv
+const DUTY = ['Stå i planken i 1 minutt', 'Legg ut en Instagram-historie med bilde av en person i rommet, og hyll personen for den han er']
+const dutyText = t => `Tre glass, ett med vann og to med shot. ${t}`
 const wildText = k => `${k.n > 1 ? 'To shots' : 'Én shot'} hvis terningen viser ${k.bad.join(' eller ')}, og én shot hvis kortet er J, Q, K eller A`
 const glassText = n => `${n > 2 ? 'Tre' : 'To'} glass, ett med vann. Må ta shoten selv hvis personen velger vann`
 // Endres kreftene eller svakhetene, økes tallet. Da får lagrede spill de nye (se upgrade)
-export const GEN = 3
+export const GEN = 4
 export const HEROES = [
   { id: 'ki', name: 'The KI-Master', color: '#b36bff', power: 'Mind Control', desc: 'Alle de andre må styrte det de har i glasset.', weakness: ['Ta en shot', 'Les høyt et kjærlighetsdikt til en i rommet, skrevet av en KI', 'Ta en shot og slikk en frivillig langs hele magen', 'Send en KI-skrevet hyllest til svigermor eller svigerfar', 'Legg ut et KI-skrevet kjærlighetsdikt til ektefellen din på Instagram'].join(SEP) },
-  { id: 'plan', name: 'The Planmaster', color: '#3d9bff', power: 'Override', desc: 'Stopp utfordringen og send potten videre, endre aktiviteten eller bytt en deltaker. Kan også utfordre to til chug.', weakness: ['Får ikke styre musikken', 'Gå med sideskille', 'Send til en god venn: «Snart 30. Er du klar?»', 'Send til Jon Olav at denne gjengen er så kul at de må bli med på påskelekene 2027', 'Legg ut en selfie på Instagram med et klart juletema'].join(SEP) },
-  { id: 'ign', name: 'The Ignition', color: '#ff7a1a', power: 'Chain Reaction', desc: 'Terningen bestemmer hvor mange som havner i kjeden. Den første tar én slurk, den neste to, og så videre. Den siste tar en shot. Viser terningen seks, synger alle en sang sammen i stedet.', weakness: ['Ha på grillvotter', 'Ta en shot', 'Send en tilfeldig melding til en match på Tinder du ikke har snakket med', 'Send en søt melding til den du sist lå med', 'Be ut den du sist var på date med, på en ny date'].join(SEP) },
-  { id: 'chaos', name: 'The Chaos King', color: '#35e06f', power: 'Liquid Chaos', desc: 'Ett glass med vann, resten med vodka. Velg en person, som må velge et glass.', weakness: [0, 1, 2].map(i => glassText(glassesAt(i))).join(SEP) },
+  { id: 'plan', name: 'The Planmaster', color: '#3d9bff', power: 'Override', desc: 'Stopp utfordringen og send potten videre, endre aktiviteten eller bytt en deltaker. Kan også utfordre to til chug.', weakness: ['Får ikke styre musikken på 1 time, eller til du bruker kraften igjen', 'Gå med sideskille', 'Send til en god venn: «Snart 30. Er du klar?»', 'Send til Jon Olav at denne gjengen er så kul at de må bli med på påskelekene 2027', 'Har musikkforbud ut kvelden'].join(SEP) },
+  { id: 'ign', name: 'The Ignition', color: '#ff7a1a', power: 'Chain Reaction', desc: 'Terningen bestemmer hvor mange som havner i kjeden. Den første tar én slurk, den neste to, og så videre. Den siste tar en shot. Viser terningen seks, synger alle en sang sammen i stedet.', weakness: ['Ha på grillvotter', 'Chug en Smirnoff Ice før sangen er ferdig', 'Chug to Smirnoff Ice før sangen er ferdig', 'Ta en shot med grillvotter på', 'Send en tilfeldig melding til en match på Tinder du ikke har snakket med'].join(SEP) },
+  { id: 'chaos', name: 'The Chaos King', color: '#35e06f', power: 'Liquid Chaos', desc: 'Ett glass med vann, resten med vodka. Velg en person, som må velge et glass.', weakness: [...DUTY.map(dutyText), ...[2, 3, 4].map(i => glassText(glassesAt(i)))].join(SEP) },
   { id: 'wild', name: 'The Wild Card', color: '#ff4fa8', power: 'Reality Shift', desc: 'Velg én som kaster terning og trekker et kort. Terningen gir en shot, hvis den ikke slår tilbake på deg. Kort fra 2 til 10 gir også en shot.', weakness: [0, 1, 2, 3, 4].map(i => wildText(wildAt(i))).join(SEP) },
   { id: 'esc', name: 'The Escapist', color: '#c9d3e0', power: 'Reverse', desc: 'Del ut en shot til alle de andre, og slipp unna alle tidligere Vipps-krav.', weakness: [25, 50, 100, 150, 200].map(kr => `Legg ut en Instagram-historie og vipps ${kr} kroner til en i rommet`).join(SEP) },
   { id: 'rev', name: 'The Revenant', color: '#ffc933', power: 'Resurrection', desc: 'Velg superkraften til en av de andre, og bruk den selv.', weakness: ['Hold en tale til en i gjengen om hvor stor pris du setter på vedkommende', 'Ta en shot', 'Send «Savner deg» til en venn du ikke har snakket med på over et år', 'Legg ut et gammelt bilde av deg selv som Instagram-historie', 'Ring kjæresten på høyttaler og hold en kjærlighetserklæring'].join(SEP) },
@@ -50,6 +53,9 @@ export const mittens = s => { [...s.heroes, ...s.weak].forEach(x => { for (const
 /* ---------- Svakheter ---------- */
 // Noen svakheter varer en stund. Resten er oppgaver som står til de er gjort.
 const lasts = t => /^(Får ikke|Gå med|Ha |Har |Må ha|Må gå|Kan ikke)/i.test(t)
+// Noen varer lenger enn tiden i innstillingene: én time, eller resten av kvelden
+const HOUR = /på 1 time/i, NIGHT = /ut kvelden/i
+const lasting = (s, t) => NIGHT.test(t) ? 1440 : HOUR.test(t) ? 60 : s.settings.weakness
 const list = h => h.weakness.split(/\s*→\s*/).filter(Boolean)
 // Trinnet helten står på. Etter det siste blir han stående der, så det aldri blir mildere igjen
 const rung = h => Math.min(h.step || 0, Math.max(0, list(h).length - 1))
@@ -57,13 +63,13 @@ export const nextWeak = h => list(h)[rung(h)] || ''
 export const weakNr = h => { const n = list(h).length; return n > 1 ? `Nr. ${rung(h) + 1} av ${n}` : '' }
 // Hele stigen med svakheter: brukt, neste og senere
 export const weakList = h => { const at = rung(h); return list(h).map((t, i) => ({ t, state: i < at ? 'used' : i === at ? 'next' : 'later' })) }
-export const explain = t => lasts(t) ? 'Gjelder til tiden er ute.' : ''
+export const explain = t => lasts(t) && !HOUR.test(t) && !NIGHT.test(t) ? 'Gjelder til tiden er ute.' : ''
 export function addWeak(s, heroId, text, now) {
-  const task = !lasts(text), w = { id: uid(), heroId, text, task, vipps: /vipps/i.test(text), until: now + (task ? 1440 : s.settings.weakness) * MIN }
+  const task = !lasts(text), mins = task ? 1440 : lasting(s, text), w = { id: uid(), heroId, text, task, mins, night: !task && NIGHT.test(text), vipps: /vipps/i.test(text), until: now + mins * MIN }
   if (/\ben shot\b/i.test(text)) { const q = takeShot(s, heroId, 1, now); w.shot = q.shot }
   s.weak = activeWeak(s, now); s.weak.push(w); return w
 }
-export const randomWeak = s => pick(s.heroes.flatMap(list).filter(lasts).concat(['Ha på grillvotter', 'Gå med sideskille']))
+export const randomWeak = s => pick(s.heroes.flatMap(list).filter(t => lasts(t) && !HOUR.test(t) && !NIGHT.test(t)).concat(['Får ikke styre musikken', 'Ha på grillvotter', 'Gå med sideskille']))
 export const doneWeak = (s, id) => { const w = s.weak.find(x => x.id === id); if (!w) return; s.weak = s.weak.filter(x => x !== w) }
 const mini = s => pick(s.minis.length ? s.minis : MINIS)
 // Bytt: oppgaven blir til en miniutfordring, og det koster en shot (én til, hvis oppgaven alt hadde en). En oppgave kan bare byttes én gang.
@@ -94,7 +100,9 @@ export function tick(s, it, id, swap) {
 export const glasses = it => { const d = it.data, n = d.n || 2; return { n, water: d.water ?? 1 - (d.vodka || 0) } }
 export function chooseGlass(s, it, g) {
   const d = it.data; if (d.pick != null) return
-  const hit = g !== glasses(it).water, p = it.players[0]; d.pick = g; d.list = [takeShot(s, hit ? p : it.by, 1)]
+  const hit = g !== glasses(it).water, p = it.players[0]; d.pick = g
+  if (!hit && d.safe) { d.list = []; d.text = `${nm(s, p)} valgte vann.`; settle(s, it, `${nm(s, p)} valgte vann og slipper unna.`); return }
+  d.list = [takeShot(s, hit ? p : it.by, 1)]
   d.text = hit ? `${nm(s, p)} valgte shoten!` : `${nm(s, p)} valgte vann. ${nm(s, it.by)} må ta shoten selv.`; log(s, d.text, it.by)
 }
 // Terning og kort: risikoen som gjaldt da kraften ble brukt
@@ -157,7 +165,9 @@ export function activate(s, id, o = {}, now = Date.now()) {
       r.text = n > 1 ? `${names(s, it.players)} står i kjeden. Én slurk mer for hver, og ${nm(s, last)} ${end}.` : `${nm(s, last)} står alene i kjeden og ${end}.`
     }
   }
-  else if (role === 'chaos') { begin('glass', t); it.data.n = glassesAt(h.step || 0); it.data.water = rnd(it.data.n); r.text = `${nm(s, it.players[0])} må velge et glass.` }
+  else if (role === 'chaos') { // Revenant låner kraften uten Chaos Kings egne oppgaver, så han begynner rett på glassene
+    const at = (h.step || 0) + (id === 'chaos' ? 0 : DUTY.length)
+    begin('glass', t); it.data.n = glassesAt(at); it.data.safe = at < DUTY.length; it.data.water = rnd(it.data.n); r.text = `${nm(s, it.players[0])} må velge et glass.` }
   else if (role === 'wild') { begin('luck', t); it.data.risk = wildAt(h.step || 0); r.text = `${nm(s, it.players[0])} må kaste terningen og trekke et kort.` }
   // Var den som aktiverte med fra før, tar noen andre plassen
   if (old) old.banned.push(id)
@@ -168,14 +178,15 @@ export function activate(s, id, o = {}, now = Date.now()) {
   }
   h.cooldownUntil = now + s.settings.cooldown * MIN
   const nr = weakNr(h), text = nextWeak(h)
-  // De to som spiller om shoten, har svakheten i selve spillet: risikoen på trinnet de står på
-  if (id === 'chaos' || id === 'wild') { if (!old) { r.weakness = text; r.nr = nr } }
-  else {
+  // De to som spiller om shoten, har risikoen på trinnet de står på i selve spillet. Chaos King har i tillegg en oppgave på de første trinnene
+  const game = id === 'chaos' || id === 'wild', duty = game ? (id === 'chaos' && DUTY[h.step || 0]) || '' : text
+  if (game && !old) { r.weakness = text; r.nr = nr }
+  if (duty) {
     // Neste svakhet på stigen tar over, og heltens forrige forsvinner.
     // Et Vipps-krav står for seg selv, så resten av oppgaven kan krysses av uten at kravet blir borte
     s.weak = s.weak.filter(w => w.heroId !== id || !(w.own || w.task))
-    const ws = text.split(/ og (?=vipps\b)/i).map((t, i) => { const w = addWeak(s, id, i ? t[0].toUpperCase() + t.slice(1) : t, now); w.own = true; w.nr = nr; return w })
-    r.weakness = text; r.timed = !ws[0].task; r.nr = nr
+    const ws = duty.split(/ og (?=vipps\b)/i).map((t, i) => { const w = addWeak(s, id, i ? t[0].toUpperCase() + t.slice(1) : t, now); w.own = true; w.nr = nr; return w })
+    r.weakness ||= duty; r.mins = ws[0].task || HOUR.test(duty) || NIGHT.test(duty) ? 0 : ws[0].mins; r.nr = nr
   }
   h.step = (h.step || 0) + 1
   if (old && it?.status === 'active' && !dodge) stack(s, it, role)

@@ -80,7 +80,7 @@ function Blast({ s, fx, close }) {
   return <div className="blast" style={{ '--c': h.color }} role="dialog" aria-modal="true" aria-label={fx.title || h.power} onClick={close}>
     <div className="rays" /><div className="blastin"><div className="blastface"><Face h={h} /></div><h2>{fx.title || h.power}</h2>
       {fx.dice && <Die value={fx.dice} />}{fx.card && <Deal card={fx.card} delay={500} />}
-      <p className="blasttext">{fx.text}</p>{fx.weakness && <p className="blastweak">{fx.timed ? `Svakhet i ${s.settings.weakness} min: ` : 'Svakhet: '}{fx.nr && <span className="nr">{fx.nr}. </span>}<b>{fx.weakness}</b></p>}
+      <p className="blasttext">{fx.text}</p>{fx.weakness && <p className="blastweak">{fx.mins ? `Svakhet i ${fx.mins} min: ` : 'Svakhet: '}{fx.nr && <span className="nr">{fx.nr}. </span>}<b>{fx.weakness}</b></p>}
       <button ref={ref} className="btn gold" onClick={close}>{fx.itemId ? 'Til arenaen' : 'Fortsett'}</button></div></div>
 }
 

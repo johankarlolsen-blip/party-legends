@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNow, commit, myHero, allowed } from './store.js'
 import * as G from './game.js'
 import { TWISTS } from './penalty.js'
-import { Face, Chip, Tag, Btn, Card, Die, clock, Glass } from './ui.jsx'
+import { Face, Chip, Tag, Btn, Card, Die, lasts, Glass } from './ui.jsx'
 import { Head, Pick, Opt, TabIcon } from './pages.jsx'
 import { Cool, Lyrics } from './parts.jsx'
 import './power.css'
@@ -10,11 +10,11 @@ const { nm, hero, actName } = G
 
 /* ---------- Svakheter ---------- */
 // En oppgave kan byttes mot en miniutfordring én gang, og det koster en shot
-export const WeakLine = ({ s, w, now }) => <div className="weakline task"><span>{w.text}{w.task && allowed(s, [w.heroId]) && <span className="acts"><button onClick={() => commit(d => G.doneWeak(d, w.id))}>Gjort</button>{!w.swapped && <button onClick={() => commit(d => G.swapWeak(d, w.id))}>{s.kinds.shot ? 'Bytt (koster en shot)' : 'Bytt'}</button>}</span>}</span>{!w.task && <b>{clock(w.until - now)}</b>}</div>
+export const WeakLine = ({ s, w, now }) => <div className="weakline task"><span>{w.text}{w.task && allowed(s, [w.heroId]) && <span className="acts"><button onClick={() => commit(d => G.doneWeak(d, w.id))}>Gjort</button>{!w.swapped && <button onClick={() => commit(d => G.swapWeak(d, w.id))}>{s.kinds.shot ? 'Bytt (koster en shot)' : 'Bytt'}</button>}</span>}</span>{!w.task && <b>{lasts(w, now)}</b>}</div>
 export function Weak({ s }) {
   const now = useNow(), l = G.activeWeak(s, now).sort((a, b) => a.until - b.until)
   return <><Head title="Aktive svakheter" />{!l.length && <div className="empty"><TabIcon k="weak" /><p>Ingen er svekket. En svakhet dukker opp her når noen bruker superkraften sin.</p></div>}
-    {l.map(w => <div className="weakcard" key={w.id} style={{ '--c': hero(s, w.heroId).color, '--p': w.task ? 1 : Math.min(1, (w.until - now) / (s.settings.weakness * G.MIN)) }}><span className="chipface"><Face h={hero(s, w.heroId)} /></span><div><Tag s={s} id={w.heroId} /><WeakLine s={s} w={w} now={now} /></div></div>)}</>
+    {l.map(w => <div className="weakcard" key={w.id} style={{ '--c': hero(s, w.heroId).color, '--p': w.task ? 1 : Math.min(1, (w.until - now) / ((w.mins || s.settings.weakness) * G.MIN)) }}><span className="chipface"><Face h={hero(s, w.heroId)} /></span><div><Tag s={s} id={w.heroId} /><WeakLine s={s} w={w} now={now} /></div></div>)}</>
 }
 
 /* ---------- Aktiver superkraft ---------- */
@@ -65,7 +65,7 @@ function Sing({ s, it }) {
     {live && !me && <iframe className="spot" key={'f' + id} title={`Spill ${t} på Spotify`} src={`https://open.spotify.com/embed/track/${id}?theme=0`} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />}
     {live && <Lyrics s={s} it={it} />}{live && <><a className="btn spotlink" href={`https://open.spotify.com/track/${id}`} target="_blank" rel="noreferrer">Åpne i Spotify</a><div className="row2"><Btn onClick={() => upd(it.id, G.newDuet)}>Ny sang</Btn><Btn kind="gold" onClick={() => upd(it.id, (s, it) => G.settle(s, it, `${G.names(s, it.players)} sang «${it.data.song[0]}».`))}>Vi sang den</Btn></div></>}</>
 }
-// To eller tre glass, ett med vann og resten med vodka. De første gangene kraften brukes, er det tre
+// To eller tre glass, ett med vann og resten med vodka. De fire første gangene kraften brukes, er det tre
 const SIDES = { 2: ['Venstre', 'Høyre'], 3: ['Venstre', 'Midten', 'Høyre'] }
 function Glasses({ s, it }) {
   const d = it.data, p = it.players[0], me = myHero(s), boss = me ? me === it.by : false, [peek, setPeek] = useState(false), done = d.pick != null

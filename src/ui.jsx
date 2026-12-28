@@ -15,6 +15,8 @@ export const Face = ({ h }) => h.img ? <img className="face" src={h.img} alt="" 
 export const Chip = ({ s, id, on, onClick, sub, disabled }) => { const h = hero(s, id); return <button type="button" className={'chip' + (on ? ' on' : '')} style={{ '--c': h.color }} onClick={onClick} disabled={disabled} aria-pressed={!!on}><span className="chipface"><Face h={h} /></span><span><b>{nm(s, id)}</b>{(sub || h.player) && <small>{sub || h.player}</small>}</span></button> }
 export const Tag = ({ s, id }) => <b className="tag" style={{ color: hero(s, id).color }}>{nm(s, id)}</b>
 export const Btn = ({ kind = '', ...p }) => <button type="button" className={'btn ' + kind} {...p} />
+// Hvor lenge en svakhet varer: nedtelling, eller resten av kvelden
+export const lasts = (w, now) => w.night ? 'Ut kvelden' : clock(w.until - now)
 export const clock = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, q = n => String(n).padStart(2, '0'); return h ? `${h}:${q(m)}:${q(t % 60)}` : `${q(m)}:${q(t % 60)}` }
 export const hhmm = t => new Date(t).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
 

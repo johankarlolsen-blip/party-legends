@@ -1,6 +1,6 @@
 import { startHost, useNow, useNet, myHero } from './store.js'
 import * as G from './game.js'
-import { Face, Btn, clock } from './ui.jsx'
+import { Face, Btn, clock, lasts } from './ui.jsx'
 import { status } from './pages.jsx'
 import { LEVELS } from './penalty.js'
 import './home.css'
@@ -20,7 +20,7 @@ export default function Home({ s, go }) {
       return <button key={h.id} data-hero={h.id} className={'hcard' + (cd > 0 ? ' down' : ' up') + (wk.length ? ' hit' : '') + (h.img ? ' photo' : '')} style={{ '--c': h.color, '--p': p, '--i': i }} onClick={() => go('power', { heroId: h.id })}>
         <span className="hpic"><Face h={h} /><span className="hcharge" aria-hidden="true" /></span>
         <span className="hname"><strong>{G.nm(s, h.id)}</strong>{h.player && <small>{h.player}</small>}{cd > 0 ? <b className="htime">{clock(cd)}</b> : <b className="hready">{s.pass[h.id] ? 'Klar, har frikort' : 'Klar'}</b>}</span>
-        <span className="hweak">{wk.length ? wk.map(w => <span className="wnow" key={w.id}><i>Svakhet nå{w.nr && ` (${w.nr.toLowerCase()})`}</i><b>{w.text}</b><em className={w.task ? 'todo' : ''}>{w.task ? 'Gjør nå' : clock(w.until - now)}</em></span>) : <span className="wlater"><i>{G.weakNr(h) ? `Neste svakhet (${G.weakNr(h).toLowerCase()})` : 'Svakhet'}</i><b>{later}</b>{G.explain(later) && <small>{G.explain(later)}</small>}</span>}</span>
+        <span className="hweak">{wk.length ? wk.map(w => <span className="wnow" key={w.id}><i>Svakhet nå{w.nr && ` (${w.nr.toLowerCase()})`}</i><b>{w.text}</b><em className={w.task ? 'todo' : ''}>{w.task ? 'Gjør nå' : lasts(w, now)}</em></span>) : <span className="wlater"><i>{G.weakNr(h) ? `Neste svakhet (${G.weakNr(h).toLowerCase()})` : 'Svakhet'}</i><b>{later}</b>{G.explain(later) && <small>{G.explain(later)}</small>}</span>}</span>
       </button>
     })}</div>{net.mode === 'host' && <Auras />}
     {!live.length && <Btn kind="gold wide" onClick={() => go('bank')}>Start en aktivitet</Btn>}
